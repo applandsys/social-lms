@@ -1,0 +1,28 @@
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import app, { logger } from './app';
+import 'dotenv/config';
+
+const port = process.env.PORT || 8000;
+
+const httpServer = createServer(app);
+
+// Initialize Socket.io
+export const io = new Server(httpServer, {
+  cors: {
+    origin: '*', // To be configured for production
+    methods: ['GET', 'POST']
+  }
+});
+
+io.on('connection', (socket) => {
+  logger.info(`User connected via socket: ${socket.id}`);
+  
+  socket.on('disconnect', () => {
+    logger.info(`User disconnected: ${socket.id}`);
+  });
+});
+
+httpServer.listen(port, () => {
+  logger.info(`Server is running on port ${port}`);
+});
