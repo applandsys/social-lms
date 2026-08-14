@@ -15,15 +15,19 @@ export const logger = pino({
 });
 
 // Middlewares
-app.use(cors());
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  credentials: true
+}));
 app.use(express.json());
 app.use(pinoHttp({ logger }));
 
-import { toNodeHandler } from "better-auth/node";
-import { auth } from "./auth";
+import { authRouter } from "./modules/auth/auth.routes";
+import { postRouter } from "./modules/post/post.routes";
 
 // Routes
-app.use("/api/auth", toNodeHandler(auth));
+app.use("/api/auth", authRouter);
+app.use("/api/posts", postRouter);
 
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });

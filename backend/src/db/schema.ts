@@ -1,14 +1,15 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
 					id: text("id").primaryKey(),
 					name: text('name').notNull(),
 					email: text('email').notNull().unique(),
 					emailVerified: boolean('emailVerified').notNull(),
-					image: text('image'),
-					createdAt: timestamp('createdAt').notNull(),
-					updatedAt: timestamp('updatedAt').notNull()
-				});
+	image: text('image'),
+	nickname: text('nickname'),
+	createdAt: timestamp('createdAt').notNull(),
+	updatedAt: timestamp('updatedAt').notNull()
+});
 
 export const session = pgTable("session", {
 					id: text("id").primaryKey(),
@@ -45,3 +46,15 @@ export const verification = pgTable("verification", {
 					createdAt: timestamp('createdAt'),
 					updatedAt: timestamp('updatedAt')
 				});
+
+export const post = pgTable("post", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  authorId: text('authorId').notNull().references(() => user.id),
+  content: text('content').notNull(),
+  image: text('image'),
+  likes: integer('likes').notNull().default(0),
+  comments: integer('comments').notNull().default(0),
+  shares: integer('shares').notNull().default(0),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
