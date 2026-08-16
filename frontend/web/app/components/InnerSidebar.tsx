@@ -21,7 +21,7 @@ export default function InnerSidebar() {
           <div className="pt-10">
             <h2 className="text-lg font-bold">{session?.user?.name || 'Guest User'}</h2>
             <p className="text-xs text-gray-500 mb-4">
-              {session?.user?.nickname ? `@${session.user.nickname}` : (session?.user?.email || 'Login to see profile')}
+              {(session?.user as any)?.nickname ? `@${(session.user as any).nickname}` : (session?.user?.email || 'Login to see profile')}
             </p>
             <div className="flex justify-between text-center px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
               <div>
