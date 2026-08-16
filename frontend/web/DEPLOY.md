@@ -64,8 +64,8 @@ Build the production version of the Next.js app, then start it using PM2.
 # Build the Next.js application
 npm run build
 
-# Start the application with PM2
-pm2 start npm --name "lms-frontend" -- start
+# Start the application with PM2 on port 3020
+pm2 start npm --name "lms-frontend" -- start -- -p 3020
 
 # Save the PM2 process list so it restarts on boot
 pm2 save
@@ -90,10 +90,10 @@ Add the following configuration (replace `yourdomain.com` with your actual domai
 ```nginx
 server {
     listen 80;
-    server_name yourdomain.com www.yourdomain.com;
+    server_name ogobd.com www.ogobd.com;
 
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://localhost:3020;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
