@@ -7,6 +7,19 @@ export const user = pgTable("user", {
 					emailVerified: boolean('emailVerified').notNull(),
 	image: text('image'),
 	nickname: text('nickname'),
+	bio: text('bio'),
+	work: text('work'),
+	education: text('education'),
+	currentCity: text('currentCity'),
+	hometown: text('hometown'),
+	relationshipStatus: text('relationshipStatus'),
+	website: text('website'),
+	hobbies: text('hobbies'),
+	interests: text('interests'),
+	travel: text('travel'),
+	phone: text('phone'),
+	gender: text('gender'),
+	birthday: text('birthday'),
 	createdAt: timestamp('createdAt').notNull(),
 	updatedAt: timestamp('updatedAt').notNull()
 });
@@ -52,9 +65,68 @@ export const post = pgTable("post", {
   authorId: text('authorId').notNull().references(() => user.id),
   content: text('content').notNull(),
   image: text('image'),
+  backgroundColor: text('backgroundColor'),
+  youtubeLink: text('youtubeLink'),
   likes: integer('likes').notNull().default(0),
   comments: integer('comments').notNull().default(0),
   shares: integer('shares').notNull().default(0),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow()
 });
+
+export const friendship = pgTable("friendship", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId1: text('userId1').notNull().references(() => user.id), // Requester
+  userId2: text('userId2').notNull().references(() => user.id), // Receiver
+  status: text('status').notNull().default('pending'), // 'pending', 'accepted', 'rejected'
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+
+export const notification = pgTable("notification", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text('userId').notNull().references(() => user.id), // Notification receiver
+  sourceUserId: text('sourceUserId').notNull().references(() => user.id), // User who caused the notification
+  type: text('type').notNull(), // 'friend_request', 'friend_accept'
+  isRead: boolean('isRead').notNull().default(false),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export const postLike = pgTable("postLike", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  postId: text('postId').notNull().references(() => post.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export const comment = pgTable("comment", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  postId: text('postId').notNull().references(() => post.id, { onDelete: 'cascade' }),
+  authorId: text('authorId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  content: text('content').notNull(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+
+export const group = pgTable("group", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  category: text('category').notNull(),
+  shortDescription: text('shortDescription').notNull(),
+  banner: text('banner'),
+  creatorId: text('creatorId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+
+export const page = pgTable("page", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  category: text('category').notNull(),
+  shortDescription: text('shortDescription').notNull(),
+  banner: text('banner'),
+  creatorId: text('creatorId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+

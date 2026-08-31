@@ -19,16 +19,37 @@ app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:3000',
   credentials: true
 }));
+
+import { toNodeHandler } from "better-auth/node";
+import { auth } from "./modules/auth/auth.service";
+
+app.use((req, res, next) => {
+  if (req.url.startsWith('/api/auth')) {
+    return toNodeHandler(auth)(req, res);
+  }
+  next();
+});
+
+
+
 app.use(express.json());
 app.use(pinoHttp({ logger }));
 
-import { authRouter } from "./modules/auth/auth.routes";
 import { postRouter } from "./modules/post/post.routes";
-
+import { uploadRouter } from "./modules/upload/upload.routes";
+import { friendRouter } from "./modules/friend/friend.routes";
+import { notificationRouter } from "./modules/notification/notification.routes";
+import { userRouter } from "./modules/users/user.routes";
+import groupRouter from "./modules/group/group.routes";
+import pageRouter from "./modules/page/page.routes";
 // Routes
-app.use("/api/auth", authRouter);
 app.use("/api/posts", postRouter);
-
+app.use("/api/upload", uploadRouter);
+app.use("/api/friends", friendRouter);
+app.use("/api/notifications", notificationRouter);
+app.use("/api/users", userRouter);
+app.use("/api/groups", groupRouter);
+app.use("/api/pages", pageRouter);
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
