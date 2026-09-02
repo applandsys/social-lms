@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../../db";
 import * as schema from "../../db/schema";
+import { eq, sql } from "drizzle-orm";
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8000/api/auth",
@@ -12,6 +13,22 @@ export const auth = betterAuth({
             ...schema
         }
     }),
+    databaseHooks: {
+        user: {
+            create: {
+                after: async (user) => {
+                    await db.update(schema.user).set({ points: sql`${schema.user.points} + 5` }).where(eq(schema.user.id, user.id));
+                }
+            }
+        },
+        session: {
+            create: {
+                after: async (session) => {
+                    await db.update(schema.user).set({ points: sql`${schema.user.points} + 5` }).where(eq(schema.user.id, session.userId));
+                }
+            }
+        }
+    },
     emailAndPassword: {
         enabled: true,
     },
@@ -33,7 +50,8 @@ export const auth = betterAuth({
             travel: { type: "string", required: false },
             phone: { type: "string", required: false },
             gender: { type: "string", required: false },
-            birthday: { type: "string", required: false }
+            birthday: { type: "string", required: false },
+            points: { type: "number", required: false, defaultValue: 0 }
         }
     }
 });

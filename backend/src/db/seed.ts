@@ -1,5 +1,5 @@
 import { db } from './index';
-import { user, friendship, notification, account } from './schema';
+import { user, follow, notification, account } from './schema';
 import { faker } from '@faker-js/faker';
 import bcrypt from 'bcryptjs';
 
@@ -53,62 +53,45 @@ async function main() {
   const insertedUsers = await db.insert(user).values(usersToInsert).returning();
   console.log(`Inserted ${insertedUsers.length} random users.`);
 
-  console.log('Generating friendships & notifications for Test User...');
-  const friendshipsToInsert = [];
+  console.log('Generating follows & notifications for Test User...');
+  const followsToInsert = [];
   const notificationsToInsert = [];
   
-  // Make 5 accepted friends for test user
+  // Make 5 users follow test user
   for (let i = 0; i < 5; i++) {
-    const friend = insertedUsers[i];
-    friendshipsToInsert.push({
+    const follower = insertedUsers[i];
+    followsToInsert.push({
       id: faker.string.uuid(),
-      userId1: testUserId,
-      userId2: friend.id,
-      status: 'accepted',
-      createdAt: new Date(),
-      updatedAt: new Date()
-    });
-  }
-
-  // Make 3 pending friend requests targeted AT the test user
-  for (let i = 5; i < 8; i++) {
-    const requester = insertedUsers[i];
-    friendshipsToInsert.push({
-      id: faker.string.uuid(),
-      userId1: requester.id,
-      userId2: testUserId,
-      status: 'pending',
-      createdAt: new Date(),
-      updatedAt: new Date()
+      followerId: follower.id,
+      followingId: testUserId,
+      createdAt: new Date()
     });
     
     // Add notifications for these
     notificationsToInsert.push({
       id: faker.string.uuid(),
       userId: testUserId,
-      sourceUserId: requester.id,
-      type: 'friend_request',
+      sourceUserId: follower.id,
+      type: 'new_follower',
       isRead: false,
       createdAt: new Date()
     });
   }
 
-  // Make 2 pending requests FROM the test user to others
-  for (let i = 8; i < 10; i++) {
-    const receiver = insertedUsers[i];
-    friendshipsToInsert.push({
+  // Make test user follow 3 other users
+  for (let i = 5; i < 8; i++) {
+    const following = insertedUsers[i];
+    followsToInsert.push({
       id: faker.string.uuid(),
-      userId1: testUserId,
-      userId2: receiver.id,
-      status: 'pending',
-      createdAt: new Date(),
-      updatedAt: new Date()
+      followerId: testUserId,
+      followingId: following.id,
+      createdAt: new Date()
     });
   }
 
-  if (friendshipsToInsert.length > 0) {
-    const insertedFriendships = await db.insert(friendship).values(friendshipsToInsert).returning();
-    console.log(`Inserted ${insertedFriendships.length} friendships.`);
+  if (followsToInsert.length > 0) {
+    const insertedFollows = await db.insert(follow).values(followsToInsert).returning();
+    console.log(`Inserted ${insertedFollows.length} follows.`);
   }
 
   if (notificationsToInsert.length > 0) {

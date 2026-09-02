@@ -49,7 +49,7 @@ export const createPost = async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { content, image, backgroundColor, youtubeLink } = req.body;
+    const { content, image, backgroundColor, youtubeLink, groupId } = req.body;
 
     if (!content && !image && !youtubeLink) {
       return res.status(400).json({ error: "Content, image, or youtube link is required" });
@@ -57,11 +57,14 @@ export const createPost = async (req: Request, res: Response) => {
 
     const [newPost] = await db.insert(post).values({
       authorId: session.user.id,
+      groupId: groupId || null,
       content: content || "",
       image: image || null,
       backgroundColor: backgroundColor || null,
       youtubeLink: youtubeLink || null,
     }).returning();
+
+    await db.update(user).set({ points: sql`${user.points} + 5` }).where(eq(user.id, session.user.id));
 
     // Fetch the inserted post with author details to return
     const [postWithAuthor] = await db
@@ -111,6 +114,7 @@ export const toggleLike = async (req: Request, res: Response) => {
     } else {
       await db.insert(postLike).values({ postId, userId: session.user.id });
       await db.update(post).set({ likes: sql`${post.likes} + 1` }).where(eq(post.id, postId));
+      await db.update(user).set({ points: sql`${user.points} + 5` }).where(eq(user.id, session.user.id));
       res.json({ liked: true });
     }
   } catch (error) {
@@ -162,6 +166,7 @@ export const addComment = async (req: Request, res: Response) => {
     }).returning();
 
     await db.update(post).set({ comments: sql`${post.comments} + 1` }).where(eq(post.id, postId));
+    await db.update(user).set({ points: sql`${user.points} + 5` }).where(eq(user.id, session.user.id));
 
     const [commentWithAuthor] = await db
       .select({
