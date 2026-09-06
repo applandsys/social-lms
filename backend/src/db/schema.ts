@@ -5,6 +5,7 @@ export const user = pgTable("user", {
 					name: text('name').notNull(),
 					email: text('email').notNull().unique(),
 					emailVerified: boolean('emailVerified').notNull(),
+	points: integer('points').notNull().default(0),
 	image: text('image'),
 	nickname: text('nickname'),
 	bio: text('bio'),
@@ -20,6 +21,12 @@ export const user = pgTable("user", {
 	phone: text('phone'),
 	gender: text('gender'),
 	birthday: text('birthday'),
+	role: text('role').notNull().default('student'),
+	teacherSubjects: text('teacherSubjects'),
+	teacherClasses: text('teacherClasses'),
+	teacherExperience: text('teacherExperience'),
+	teacherRank: integer('teacherRank'),
+	isVerifiedTeacher: boolean('isVerifiedTeacher').default(false),
 	createdAt: timestamp('createdAt').notNull(),
 	updatedAt: timestamp('updatedAt').notNull()
 });
@@ -63,8 +70,11 @@ export const verification = pgTable("verification", {
 export const post = pgTable("post", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   authorId: text('authorId').notNull().references(() => user.id),
+  groupId: text('groupId').references(() => group.id, { onDelete: 'cascade' }),
+  pageId: text('pageId').references(() => page.id, { onDelete: 'cascade' }),
   content: text('content').notNull(),
   image: text('image'),
+  images: text('images').array(),
   backgroundColor: text('backgroundColor'),
   youtubeLink: text('youtubeLink'),
   likes: integer('likes').notNull().default(0),
@@ -74,13 +84,11 @@ export const post = pgTable("post", {
   updatedAt: timestamp('updatedAt').notNull().defaultNow()
 });
 
-export const friendship = pgTable("friendship", {
+export const follow = pgTable("follow", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-  userId1: text('userId1').notNull().references(() => user.id), // Requester
-  userId2: text('userId2').notNull().references(() => user.id), // Receiver
-  status: text('status').notNull().default('pending'), // 'pending', 'accepted', 'rejected'
+  followerId: text('followerId').notNull().references(() => user.id), // The person who is following
+  followingId: text('followingId').notNull().references(() => user.id), // The person being followed
   createdAt: timestamp('createdAt').notNull().defaultNow(),
-  updatedAt: timestamp('updatedAt').notNull().defaultNow()
 });
 
 export const notification = pgTable("notification", {
@@ -119,6 +127,14 @@ export const group = pgTable("group", {
   updatedAt: timestamp('updatedAt').notNull().defaultNow()
 });
 
+export const groupMember = pgTable("groupMember", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  groupId: text('groupId').notNull().references(() => group.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  role: text('role').notNull().default('member'), // 'member', 'admin'
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
 export const page = pgTable("page", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   name: text('name').notNull(),
@@ -126,6 +142,37 @@ export const page = pgTable("page", {
   shortDescription: text('shortDescription').notNull(),
   banner: text('banner'),
   creatorId: text('creatorId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+
+export const pageLike = pgTable("pageLike", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pageId: text('pageId').notNull().references(() => page.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export const savedPost = pgTable("savedPost", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  postId: text('postId').notNull().references(() => post.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export const studyAbroadOffer = pgTable("studyAbroadOffer", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  countryCode: text("countryCode").notNull(),
+  consultancy: text("consultancy").notNull(),
+  discount: text("discount"),
+  featured: boolean("featured").notNull().default(false),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  audience: text("audience").notNull(),
+  originalPrice: text("originalPrice"),
+  price: text("price").notNull(),
+  date: text("date").notNull(),
+  hotDeal: boolean("hotDeal").notNull().default(false),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow()
 });

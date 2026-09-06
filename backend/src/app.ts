@@ -37,19 +37,21 @@ app.use(pinoHttp({ logger }));
 
 import { postRouter } from "./modules/post/post.routes";
 import { uploadRouter } from "./modules/upload/upload.routes";
-import { friendRouter } from "./modules/friend/friend.routes";
+import { followRouter } from "./modules/follow/follow.routes";
 import { notificationRouter } from "./modules/notification/notification.routes";
 import { userRouter } from "./modules/users/user.routes";
 import groupRouter from "./modules/group/group.routes";
 import pageRouter from "./modules/page/page.routes";
+import studyAbroadOfferRouter from "./modules/study-abroad-offer/study-abroad-offer.routes";
 // Routes
 app.use("/api/posts", postRouter);
 app.use("/api/upload", uploadRouter);
-app.use("/api/friends", friendRouter);
+app.use("/api/follow", followRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/users", userRouter);
 app.use("/api/groups", groupRouter);
 app.use("/api/pages", pageRouter);
+app.use("/api/study-abroad-offers", studyAbroadOfferRouter);
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
