@@ -1,5 +1,7 @@
 # Deployment Guide: Node.js Backend on Ubuntu VPS
 
+> **Note:** For modern/automated deployment using **Coolify**, please see the root [`README.md`](../../README.md). The guide below is for a manual, traditional VPS setup.
+
 This guide will walk you through deploying this Node.js (Express, TypeScript, Postgres, Redis) backend to an Ubuntu VPS.
 
 ## Prerequisites
