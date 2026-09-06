@@ -160,3 +160,20 @@ export const savedPost = pgTable("savedPost", {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });
 
+export const studyAbroadOffer = pgTable("studyAbroadOffer", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  countryCode: text("countryCode").notNull(),
+  consultancy: text("consultancy").notNull(),
+  discount: text("discount"),
+  featured: boolean("featured").notNull().default(false),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  audience: text("audience").notNull(),
+  originalPrice: text("originalPrice"),
+  price: text("price").notNull(),
+  date: text("date").notNull(),
+  hotDeal: boolean("hotDeal").notNull().default(false),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
+});
+
