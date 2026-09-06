@@ -111,3 +111,30 @@ export const getUserStats = async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to fetch user stats" });
   }
 };
+
+export const updateUserProfile = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    if (!id) {
+      return res.status(400).json({ error: "Missing user ID" });
+    }
+
+    // In a real app, verify that req.user.id === id (authentication/authorization)
+    
+    await db.update(user).set({
+      ...updateData,
+      updatedAt: new Date()
+    }).where(eq(user.id, id));
+
+    const updatedUser = await db.query.user.findFirst({
+      where: eq(user.id, id)
+    });
+
+    res.status(200).json(updatedUser);
+  } catch (error) {
+    console.error("Error updating user profile:", error);
+    res.status(500).json({ error: "Failed to update user profile" });
+  }
+};

@@ -51,7 +51,13 @@ export const auth = betterAuth({
             phone: { type: "string", required: false },
             gender: { type: "string", required: false },
             birthday: { type: "string", required: false },
-            points: { type: "number", required: false, defaultValue: 0 }
+            points: { type: "number", required: false, defaultValue: 0 },
+            role: { type: "string", required: false, defaultValue: "student" },
+            teacherSubjects: { type: "string", required: false },
+            teacherClasses: { type: "string", required: false },
+            teacherExperience: { type: "string", required: false },
+            teacherRank: { type: "number", required: false },
+            isVerifiedTeacher: { type: "boolean", required: false, defaultValue: false }
         }
     }
 });

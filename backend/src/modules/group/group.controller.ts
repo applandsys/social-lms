@@ -261,13 +261,14 @@ export const getGroupPosts = async (req: Request, res: Response) => {
     const currentUserId = session?.user?.id || null;
     const { id } = req.params;
 
-    const { post, user, postLike } = require("../../db/schema");
+    const { post, user, postLike, savedPost } = require("../../db/schema");
 
     const posts = await db
       .select({
         id: post.id,
         content: post.content,
         image: post.image,
+        images: post.images,
         backgroundColor: post.backgroundColor,
         youtubeLink: post.youtubeLink,
         likes: post.likes,
@@ -282,6 +283,9 @@ export const getGroupPosts = async (req: Request, res: Response) => {
         },
         isLiked: currentUserId 
           ? sql<boolean>`exists(select 1 from "postLike" where "postLike"."postId" = ${post.id} and "postLike"."userId" = ${currentUserId})`
+          : sql<boolean>`false`,
+        isSaved: currentUserId
+          ? sql<boolean>`exists(select 1 from "savedPost" where "savedPost"."postId" = ${post.id} and "savedPost"."userId" = ${currentUserId})`
           : sql<boolean>`false`
       })
       .from(post)

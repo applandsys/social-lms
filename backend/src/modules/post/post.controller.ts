@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { db } from "../../db";
-import { post, user, postLike, comment } from "../../db/schema";
+import { post, user, postLike, comment, savedPost } from "../../db/schema";
 import { auth } from "../auth/auth.service";
 import { desc, eq, and, sql } from "drizzle-orm";
 
@@ -14,6 +14,7 @@ export const getPosts = async (req: Request, res: Response) => {
         id: post.id,
         content: post.content,
         image: post.image,
+        images: post.images,
         backgroundColor: post.backgroundColor,
         youtubeLink: post.youtubeLink,
         likes: post.likes,
@@ -28,6 +29,9 @@ export const getPosts = async (req: Request, res: Response) => {
         },
         isLiked: currentUserId 
           ? sql<boolean>`exists(select 1 from "postLike" where "postLike"."postId" = ${post.id} and "postLike"."userId" = ${currentUserId})`
+          : sql<boolean>`false`,
+        isSaved: currentUserId
+          ? sql<boolean>`exists(select 1 from "savedPost" where "savedPost"."postId" = ${post.id} and "savedPost"."userId" = ${currentUserId})`
           : sql<boolean>`false`
       })
       .from(post)
@@ -49,17 +53,19 @@ export const createPost = async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { content, image, backgroundColor, youtubeLink, groupId } = req.body;
+    const { content, image, images, backgroundColor, youtubeLink, groupId, pageId } = req.body;
 
-    if (!content && !image && !youtubeLink) {
-      return res.status(400).json({ error: "Content, image, or youtube link is required" });
+    if (!content && !image && (!images || images.length === 0) && !youtubeLink) {
+      return res.status(400).json({ error: "Content, image, images, or youtube link is required" });
     }
 
     const [newPost] = await db.insert(post).values({
       authorId: session.user.id,
       groupId: groupId || null,
+      pageId: pageId || null,
       content: content || "",
       image: image || null,
+      images: images || null,
       backgroundColor: backgroundColor || null,
       youtubeLink: youtubeLink || null,
     }).returning();
@@ -72,6 +78,7 @@ export const createPost = async (req: Request, res: Response) => {
         id: post.id,
         content: post.content,
         image: post.image,
+        images: post.images,
         backgroundColor: post.backgroundColor,
         youtubeLink: post.youtubeLink,
         likes: post.likes,
@@ -187,5 +194,70 @@ export const addComment = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error adding comment:", error);
     res.status(500).json({ error: "Failed to add comment" });
+  }
+};
+
+export const toggleSavePost = async (req: Request, res: Response) => {
+  try {
+    const session = await auth.api.getSession({ headers: req.headers as any });
+    if (!session || !session.user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { postId } = req.params;
+
+    const existingSave = await db.select().from(savedPost).where(
+      and(eq(savedPost.postId, postId), eq(savedPost.userId, session.user.id))
+    );
+
+    if (existingSave.length > 0) {
+      await db.delete(savedPost).where(eq(savedPost.id, existingSave[0].id));
+      res.json({ saved: false });
+    } else {
+      await db.insert(savedPost).values({ postId, userId: session.user.id });
+      res.json({ saved: true });
+    }
+  } catch (error) {
+    console.error("Error toggling save post:", error);
+    res.status(500).json({ error: "Failed to toggle save post" });
+  }
+};
+
+export const getSavedPosts = async (req: Request, res: Response) => {
+  try {
+    const session = await auth.api.getSession({ headers: req.headers as any });
+    if (!session || !session.user) return res.status(401).json({ error: "Unauthorized" });
+
+    const currentUserId = session.user.id;
+
+    const posts = await db
+      .select({
+        id: post.id,
+        content: post.content,
+        image: post.image,
+        images: post.images,
+        backgroundColor: post.backgroundColor,
+        youtubeLink: post.youtubeLink,
+        likes: post.likes,
+        comments: post.comments,
+        shares: post.shares,
+        createdAt: post.createdAt,
+        author: {
+          id: user.id,
+          name: user.name,
+          image: user.image,
+          nickname: user.nickname
+        },
+        isLiked: sql<boolean>`exists(select 1 from "postLike" where "postLike"."postId" = ${post.id} and "postLike"."userId" = ${currentUserId})`,
+        isSaved: sql<boolean>`true`
+      })
+      .from(savedPost)
+      .innerJoin(post, eq(savedPost.postId, post.id))
+      .innerJoin(user, eq(post.authorId, user.id))
+      .where(eq(savedPost.userId, currentUserId))
+      .orderBy(desc(savedPost.createdAt));
+
+    res.json(posts);
+  } catch (error) {
+    console.error("Error fetching saved posts:", error);
+    res.status(500).json({ error: "Failed to fetch saved posts" });
   }
 };

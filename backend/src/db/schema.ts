@@ -21,6 +21,12 @@ export const user = pgTable("user", {
 	phone: text('phone'),
 	gender: text('gender'),
 	birthday: text('birthday'),
+	role: text('role').notNull().default('student'),
+	teacherSubjects: text('teacherSubjects'),
+	teacherClasses: text('teacherClasses'),
+	teacherExperience: text('teacherExperience'),
+	teacherRank: integer('teacherRank'),
+	isVerifiedTeacher: boolean('isVerifiedTeacher').default(false),
 	createdAt: timestamp('createdAt').notNull(),
 	updatedAt: timestamp('updatedAt').notNull()
 });
@@ -65,8 +71,10 @@ export const post = pgTable("post", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   authorId: text('authorId').notNull().references(() => user.id),
   groupId: text('groupId').references(() => group.id, { onDelete: 'cascade' }),
+  pageId: text('pageId').references(() => page.id, { onDelete: 'cascade' }),
   content: text('content').notNull(),
   image: text('image'),
+  images: text('images').array(),
   backgroundColor: text('backgroundColor'),
   youtubeLink: text('youtubeLink'),
   likes: integer('likes').notNull().default(0),
@@ -141,6 +149,13 @@ export const page = pgTable("page", {
 export const pageLike = pgTable("pageLike", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   pageId: text('pageId').notNull().references(() => page.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+});
+
+export const savedPost = pgTable("savedPost", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  postId: text('postId').notNull().references(() => post.id, { onDelete: 'cascade' }),
   userId: text('userId').notNull().references(() => user.id, { onDelete: 'cascade' }),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });

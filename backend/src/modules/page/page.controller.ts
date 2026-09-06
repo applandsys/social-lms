@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { db } from "../../db";
-import { page, user, pageLike } from "../../db/schema";
+import { page, user, pageLike, post, savedPost } from "../../db/schema";
 import { auth } from "../auth/auth.service";
-import { desc, eq, count, and } from "drizzle-orm";
+import { desc, eq, count, and, sql } from "drizzle-orm";
 
 export const getPageById = async (req: Request, res: Response) => {
   try {
@@ -169,5 +169,48 @@ export const getAllPages = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching all pages:", error);
     res.status(500).json({ error: "Failed to fetch all pages" });
+  }
+};
+
+export const getPagePosts = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const session = await auth.api.getSession({ headers: req.headers as any });
+    const currentUserId = session?.user?.id || null;
+
+    const posts = await db
+      .select({
+        id: post.id,
+        content: post.content,
+        image: post.image,
+        images: post.images,
+        backgroundColor: post.backgroundColor,
+        youtubeLink: post.youtubeLink,
+        likes: post.likes,
+        comments: post.comments,
+        shares: post.shares,
+        createdAt: post.createdAt,
+        author: {
+          id: user.id,
+          name: user.name,
+          image: user.image,
+          nickname: user.nickname
+        },
+        isLiked: currentUserId 
+          ? sql<boolean>`exists(select 1 from "postLike" where "postLike"."postId" = ${post.id} and "postLike"."userId" = ${currentUserId})`
+          : sql<boolean>`false`,
+        isSaved: currentUserId
+          ? sql<boolean>`exists(select 1 from "savedPost" where "savedPost"."postId" = ${post.id} and "savedPost"."userId" = ${currentUserId})`
+          : sql<boolean>`false`
+      })
+      .from(post)
+      .innerJoin(user, eq(post.authorId, user.id))
+      .where(eq(post.pageId, id))
+      .orderBy(desc(post.createdAt));
+
+    res.json(posts);
+  } catch (error) {
+    console.error("Error fetching page posts:", error);
+    res.status(500).json({ error: "Failed to fetch page posts" });
   }
 };
