@@ -23,6 +23,6 @@ io.on('connection', (socket) => {
   });
 });
 
-httpServer.listen(port, () => {
-  logger.info(`Server is running on port ${port}`);
+httpServer.listen(Number(port), '0.0.0.0', () => {
+  logger.info(`Server is running on port ${port} (0.0.0.0)`);
 });
