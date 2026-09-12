@@ -52,8 +52,11 @@ export const uploadImage = async (req: Request, res: Response) => {
     const publicUrl = `${process.env.R2_DEV_URL}/${uniqueFilename}`;
 
     res.json({ url: publicUrl, filename: uniqueFilename });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error uploading image:", error);
-    res.status(500).json({ error: "Failed to upload image" });
+    res.status(500).json({ 
+      error: "Failed to upload image", 
+      details: error.message || String(error) 
+    });
   }
 };
