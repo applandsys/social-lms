@@ -10,9 +10,7 @@ const httpServer = createServer(app);
 // Initialize Socket.io
 export const io = new Server(httpServer, {
   cors: {
-    origin: process.env.FRONTEND_URL
-      ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-      : ['http://localhost:3000', 'http://localhost:3020', 'https://ogobd.com', 'https://www.ogobd.com'],
+    origin: true, // Reflects the request's origin, allowing access from anywhere
     methods: ['GET', 'POST'],
     credentials: true,
   }
