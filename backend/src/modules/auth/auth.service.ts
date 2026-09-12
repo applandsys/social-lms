@@ -6,7 +6,11 @@ import { eq, sql } from "drizzle-orm";
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8000/api/auth",
-    trustedOrigins: [process.env.FRONTEND_URL || "http://localhost:3000"],
+    trustedOrigins: [
+        process.env.FRONTEND_URL || "http://localhost:3000",
+        "https://ogobd.com",
+        "https://www.ogobd.com"
+    ],
     database: drizzleAdapter(db, {
         provider: "pg",
         schema: {
