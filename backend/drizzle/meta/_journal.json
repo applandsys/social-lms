@@ -8,6 +8,13 @@
       "when": 1786561413209,
       "tag": "0000_clever_sauron",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789200350215,
+      "tag": "0001_careful_thena",
+      "breakpoints": true
     }
   ]
 }
