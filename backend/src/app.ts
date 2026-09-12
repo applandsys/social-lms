@@ -17,18 +17,8 @@ export const logger = pino({
 });
 
 // Middlewares
-const allowedOrigins = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-  : ['http://localhost:3000', 'http://localhost:3020', 'https://ogobd.com', 'https://www.ogobd.com'];
-
 app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-      callback(null, true);
-    } else {
-      callback(new Error(`Not allowed by CORS: ${origin}`));
-    }
-  },
+  origin: true, // Reflects the request's origin, allowing access from anywhere
   credentials: true
 }));
 
