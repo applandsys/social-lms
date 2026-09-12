@@ -1,7 +1,8 @@
+import { API_URL } from './config';
 import { createAuthClient } from "better-auth/react"
 
 export const authClient = createAuthClient({
-    baseURL: process.env.NEXT_PUBLIC_PATH, // the base url of your auth server
+    baseURL: `${API_URL}/auth`, // the base url of your auth server
     fetchOptions: {
         credentials: "include"
     }

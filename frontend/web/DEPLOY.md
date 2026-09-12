@@ -1,5 +1,7 @@
 # Linux Deployment Guide
 
+> **Note:** For modern/automated deployment using **Coolify**, please see the root [`README.md`](../../../README.md). The guide below is for a manual, traditional VPS setup.
+
 This guide provides step-by-step instructions to deploy the Next.js frontend application on a Linux server (e.g., Ubuntu/Debian) using **PM2** for process management and **Nginx** as a reverse proxy.
 
 ## 1. Initial Server Setup
@@ -125,7 +127,11 @@ Use Certbot to easily get a free SSL certificate from Let's Encrypt.
 sudo apt install -y certbot python3-certbot-nginx
 
 # Obtain and install the certificate
-sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
+sudo certbot --nginx -d ogobd.com -d www.ogobd.com
+
+sudo certbot -d ogobd.com -d www.ogobd.com
 ```
 
 Your Next.js frontend is now deployed, running in the background, and accessible via your domain!
+
+I have changed something

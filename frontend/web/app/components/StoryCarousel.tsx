@@ -1,44 +1,74 @@
-import React from 'react';
-import { Plus } from 'lucide-react';
+"use client";
+
+
+import { API_URL } from '../../lib/config';
+import React, { useState, useEffect } from 'react';
+import { Sun } from 'lucide-react';
+import { getImageUrl } from '../../lib/utils';
 
 export default function StoryCarousel() {
-  const stories = [
-    { id: 1, user: 'Paige Turner', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200&h=300', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Paige' },
-    { id: 2, user: 'Bob Frapples', image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200&h=300', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Bob' },
-    { id: 3, user: 'Josephin', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=200&h=300', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Josephin' },
-    { id: 4, user: 'Petey Cruiser', image: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=200&h=300', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Petey' },
-  ];
+  const [stories, setStories] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch(`${API_URL}/posts`)
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          // Get up to 10 random posts
+          const shuffled = [...data].sort(() => 0.5 - Math.random());
+          setStories(shuffled.slice(0, 10));
+        }
+      })
+      .catch(err => console.error("Failed to fetch stories:", err));
+  }, []);
+
+  const getBg = (bg: string | undefined | null) => {
+    if (!bg) return 'bg-gradient-to-b from-gray-700 to-gray-900';
+    let newBg = bg.replace('to-br', 'to-b').replace('to-r', 'to-b');
+    if (newBg === 'bg-gray-900') newBg = 'bg-gradient-to-b from-gray-700 to-gray-900';
+    if (newBg === 'bg-gray-800') newBg = 'bg-gradient-to-b from-gray-600 to-gray-800';
+    // If it's just a solid color like bg-red-500, we add a gradient effect over it later, or try to parse it.
+    // For now, replacing to-br with to-b handles most of the predefined options.
+    return newBg;
+  };
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4 pt-6 px-4 scrollbar-hide snap-x">
-      {/* Create Story */}
-      <div className="relative min-w-[120px] h-[200px] rounded-2xl bg-white dark:bg-gray-900 overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800 cursor-pointer group flex-shrink-0 snap-start">
-        <div className="h-[140px] w-full overflow-hidden">
-          <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Your Profile" className="w-full h-full object-cover bg-blue-50 group-hover:scale-105 transition-transform duration-300" />
-        </div>
-        <div className="absolute top-[120px] left-1/2 transform -translate-x-1/2 bg-blue-600 p-1.5 rounded-full border-4 border-white dark:border-gray-900 z-10 group-hover:bg-blue-700 transition-colors">
-          <Plus className="w-5 h-5 text-white" />
-        </div>
-        <div className="h-[60px] flex items-end justify-center pb-3">
-          <span className="text-xs font-semibold text-gray-800 dark:text-white">Create Story</span>
-        </div>
+    <>
+      <div className="flex gap-4 overflow-x-auto pb-4 pt-6 px-4 snap-x custom-scrollbar">
+        {/* Follower Stories */}
+        {stories.map(story => (
+          <div key={story.id} className={`relative min-w-[180px] h-[250px] rounded-[24px] overflow-hidden shadow-md cursor-pointer group flex-shrink-0 snap-start ${!story.image ? getBg(story.backgroundColor) : ''}`}>
+            {story.image && (
+              <img src={getImageUrl(story.image)} alt={story.author?.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            )}
+            
+            {/* Gradient Overlay for text readability (only necessary if there's an image, but safe to keep) */}
+            {story.image && (
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+            )}
+            
+            {/* Additional overlay for solid colors to force a gradient effect */}
+            {!story.image && !getBg(story.backgroundColor).includes('bg-gradient') && (
+               <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-black/30 mix-blend-overlay pointer-events-none"></div>
+            )}
+            
+            {/* Sun/Brightness Icon */}
+            <div className="absolute top-4 right-4">
+              <Sun className="w-4 h-4 text-white/80" />
+            </div>
+            
+            {/* User Info */}
+            <div className={`absolute bottom-4 left-4 right-4 flex flex-col ${!story.image ? 'top-4 justify-center items-center text-center' : ''}`}>
+              <span className={`font-semibold text-white drop-shadow-md ${!story.image ? 'text-base md:text-lg flex-1 flex items-center' : 'text-xs'}`}>
+                {story.content?.length > 50 ? story.content.substring(0, 50) + '...' : story.content}
+              </span>
+              <span className={`text-[10px] text-white/80 drop-shadow-md mt-1 ${!story.image ? 'absolute bottom-0' : ''}`}>
+                {story.author?.name}
+              </span>
+            </div>
+          </div>
+        ))}
       </div>
-
-      {/* Friends Stories */}
-      {stories.map(story => (
-        <div key={story.id} className="relative min-w-[120px] h-[200px] rounded-2xl overflow-hidden shadow-sm cursor-pointer group flex-shrink-0 snap-start">
-          <img src={story.image} alt={story.user} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-          
-          <div className="absolute top-3 left-3 p-0.5 bg-blue-600 rounded-full">
-            <img src={story.avatar} alt={story.user} className="w-8 h-8 rounded-full border-2 border-transparent bg-white" />
-          </div>
-          
-          <div className="absolute bottom-3 left-3 right-3">
-            <span className="text-xs font-semibold text-white drop-shadow-md">{story.user}</span>
-          </div>
-        </div>
-      ))}
-    </div>
+    </>
   );
 }

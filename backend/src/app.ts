@@ -35,8 +35,7 @@ app.use((req, res, next) => {
 });
 
 app.use((req, res, next) => {
-  // If the frontend accidentally sends auth requests without the /auth path (e.g. /api/sign-up/email),
-  // we intercept them here and rewrite the URL so better-auth can process them correctly.
+  // Intercept missing /auth in auth-related routes
   const authRoutes = [
     '/api/sign-in', '/api/sign-up', '/api/session', '/api/get-session', '/api/sign-out',
     '/api/forget-password', '/api/reset-password', '/api/verify-email',
