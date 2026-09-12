@@ -26,6 +26,20 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./modules/auth/auth.service";
 
 app.use((req, res, next) => {
+  // If the frontend accidentally sends auth requests without the /auth path (e.g. /api/sign-up/email),
+  // we intercept them here and rewrite the URL so better-auth can process them correctly.
+  const authRoutes = [
+    '/api/sign-in', '/api/sign-up', '/api/session', '/api/sign-out',
+    '/api/forget-password', '/api/reset-password', '/api/verify-email',
+    '/api/send-verification-email', '/api/oauth', '/api/callback',
+    '/api/change-password', '/api/change-email', '/api/update-user', '/api/error'
+  ];
+
+  if (authRoutes.some(route => req.url.startsWith(route))) {
+    req.url = req.url.replace('/api/', '/api/auth/');
+    return toNodeHandler(auth)(req, res);
+  }
+
   if (req.url.startsWith('/api/auth')) {
     return toNodeHandler(auth)(req, res);
   }

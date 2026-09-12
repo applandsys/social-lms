@@ -27,9 +27,11 @@ RUN npm ci --omit=dev
 
 # Copy built files from the builder stage
 COPY --from=builder /app/dist ./dist
-# If you have other folders needed in production (like migrations, drizzle), copy them too
-# COPY --from=builder /app/drizzle ./drizzle
-
+# Copy Drizzle migrations and config for production migrations
+COPY --from=builder /app/drizzle ./drizzle
+COPY --from=builder /app/drizzle.config.ts ./
+# Copy the schema file since drizzle.config.ts references it
+COPY --from=builder /app/src/db/schema.ts ./src/db/schema.ts
 # Set environment variables
 ENV NODE_ENV=production
 ENV PORT=8000
