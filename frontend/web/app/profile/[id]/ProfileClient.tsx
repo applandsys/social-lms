@@ -104,7 +104,7 @@ export default function ProfileClient({ userId }: { userId: string }) {
 
   const isOwnProfile = session?.user?.id === userId;
 
-  if (profile.role === 'teacher') {
+  if (profile.role === 'teacher' || profile.role === 'student and teacher') {
     return (
       <>
         <Navbar />
