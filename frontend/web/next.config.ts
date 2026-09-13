@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig = {
     images: {
-        domains: ['localhost','ogobd.com','api.ogobd.com','240588ae832d6c9bd3565e426bb7e224.r2.cloudflarestorage.com','cloudflarestorage.com','240588ae832d6c9bd3565e426bb7e224.r2.cloudflarestorage.com'],
+        domains: ['localhost', 'ogobd.com', 'api.ogobd.com', '70869dc0f76cce8e8c10711bfa344c84.r2.cloudflarestorage.com', 'cloudflarestorage.com',],
         remotePatterns: [
             {
                 protocol: 'https',
-                hostname: 'pub-e9c628df12cb482382bd87102a6f71f6.r2.dev',
+                hostname: 'pub-5206ba131ec944889956b30fbaf64fc9.r2.dev',
                 pathname: '/**',
             },
         ],
