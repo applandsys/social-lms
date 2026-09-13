@@ -1,5 +1,5 @@
 import { API_URL } from '../../lib/config';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, Plus } from 'lucide-react';
 
@@ -17,6 +17,9 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
   const [inviteFriends, setInviteFriends] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -34,11 +37,28 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
 
     setLoading(true);
     try {
+      let bannerUrl = null;
+      if (bannerFile) {
+        const formData = new FormData();
+        formData.append("file", bannerFile);
+        
+        const uploadRes = await fetch(`${API_URL}/upload/image`, {
+          method: 'POST',
+          credentials: 'include',
+          body: formData
+        });
+        
+        if (!uploadRes.ok) throw new Error("Failed to upload image");
+        
+        const { url } = await uploadRes.json();
+        bannerUrl = url;
+      }
+
       const res = await fetch(`${API_URL}/groups`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name: groupName, category, shortDescription })
+        body: JSON.stringify({ name: groupName, category, shortDescription, banner: bannerUrl })
       });
 
       if (!res.ok) {
@@ -57,12 +77,58 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
       setCategory('');
       setShortDescription('');
       setInviteFriends('');
+      setBannerFile(null);
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerPreview(null);
       onClose();
     } catch (err: any) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const validateAndSetImage = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload a valid image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be less than 10MB');
+      return;
+    }
+
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    
+    img.onload = () => {
+      if (img.width < 820 || img.height < 312) {
+        setError('Image minimum dimensions must be 820x312 pixels');
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      setBannerFile(file);
+      setBannerPreview(objectUrl);
+      setError('');
+    };
+    
+    img.src = objectUrl;
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) validateAndSetImage(file);
+    if (e.target) e.target.value = '';
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) validateAndSetImage(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
   };
 
   const modalContent = (
@@ -135,20 +201,45 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Upload Banner
             </label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-lg hover:border-blue-500 transition-colors cursor-pointer group">
-              <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-gray-400 group-hover:text-blue-500 transition-colors" />
-                <div className="flex text-sm text-gray-600 dark:text-gray-400">
-                  <span className="relative cursor-pointer bg-transparent rounded-md font-medium text-blue-600 hover:text-blue-500">
-                    <span>Upload a file</span>
-                  </span>
-                  <p className="pl-1">or drag and drop</p>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              className="hidden" 
+              accept="image/*" 
+              onChange={handleFileChange} 
+            />
+            {bannerPreview ? (
+              <div className="relative mt-1 border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden group">
+                <img src={bannerPreview} alt="Banner Preview" className="w-full h-32 object-cover" />
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                   <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-white text-gray-900 rounded-md text-sm font-medium">Change</button>
+                   <button onClick={() => { setBannerFile(null); setBannerPreview(null); }} className="px-3 py-1.5 bg-red-600 text-white rounded-md text-sm font-medium">Remove</button>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-500">
-                  PNG, JPG, GIF up to 10MB
-                </p>
               </div>
-            </div>
+            ) : (
+              <div 
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-lg hover:border-blue-500 transition-colors cursor-pointer group"
+              >
+                <div className="space-y-1 text-center">
+                  <Upload className="mx-auto h-12 w-12 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                  <div className="flex text-sm text-gray-600 dark:text-gray-400">
+                    <span className="relative cursor-pointer bg-transparent rounded-md font-medium text-blue-600 hover:text-blue-500">
+                      <span>Upload a file</span>
+                    </span>
+                    <p className="pl-1">or drag and drop</p>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-500">
+                    PNG, JPG, GIF up to 10MB
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                    Minimum dimensions: 820x312 pixels
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
