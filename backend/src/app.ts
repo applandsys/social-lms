@@ -67,6 +67,7 @@ import { userRouter } from "./modules/users/user.routes";
 import groupRouter from "./modules/group/group.routes";
 import pageRouter from "./modules/page/page.routes";
 import studyAbroadOfferRouter from "./modules/study-abroad-offer/study-abroad-offer.routes";
+import bkashRouter from "./modules/bkash/bkash.routes";
 // Routes
 app.use("/api/posts", postRouter);
 app.use("/api/upload", uploadRouter);
@@ -76,6 +77,8 @@ app.use("/api/users", userRouter);
 app.use("/api/groups", groupRouter);
 app.use("/api/pages", pageRouter);
 app.use("/api/study-abroad-offers", studyAbroadOfferRouter);
+app.use("/api/bkash", bkashRouter);
+
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });

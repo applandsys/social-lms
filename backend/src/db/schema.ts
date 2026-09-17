@@ -242,3 +242,18 @@ export const studyAbroadOffer = pgTable("studyAbroadOffer", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
+
+export const transaction = pgTable("transaction", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("userId")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  paymentID: text("paymentID"),
+  amount: integer("amount").notNull(),
+  status: text("status").notNull().default("pending"), // pending, completed, failed
+  method: text("method").notNull().default("bkash"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});

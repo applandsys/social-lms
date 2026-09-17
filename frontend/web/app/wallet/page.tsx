@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import CompactRightSidebar from "../components/CompactRightSidebar";
-import { Plus, TrendingUp, TrendingDown, ArrowDownLeft, ShieldCheck, ExternalLink, Calendar, ChevronDown, X } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, ArrowDownLeft, ShieldCheck, ExternalLink, Calendar, ChevronDown, X, Loader2 } from "lucide-react";
 import { useSession } from "../../lib/auth-client";
 
 export default function WalletPage() {
@@ -12,8 +12,20 @@ export default function WalletPage() {
   const points = (session?.user as any)?.points || 0;
   const taka = Math.floor(points / 10);
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const amounts = [50, 100, 200, 500];
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const status = urlParams.get('status');
+      if (status === 'success') {
+        alert('Payment successful!');
+      } else if (status === 'failed') {
+        alert('Payment failed or was cancelled.');
+      }
+    }
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f0f2f5] dark:bg-[#18191a] text-gray-900 dark:text-gray-100 font-sans">
@@ -64,17 +76,39 @@ export default function WalletPage() {
               <p className="text-gray-700 dark:text-gray-300 font-semibold mb-6 text-sm md:text-base">সর্বমোট কেনাকাটার ক্ষমতা — <span className="text-[#b58b38] dark:text-[#d4af37]">৳ {taka}</span></p>
               
               <button 
-                onClick={() => {
+                onClick={async () => {
                   if (!selectedAmount) {
                     alert("Please select an amount first.");
                     return;
                   }
-                  setIsPaymentModalOpen(true);
+                  
+                  try {
+                    setLoading(true);
+                    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/bkash/create-payment`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ amount: selectedAmount }),
+                    });
+                    
+                    const data = await res.json();
+                    
+                    if (res.ok && data.bkashURL) {
+                      window.location.href = data.bkashURL;
+                    } else {
+                      alert(data.error || "Failed to initiate payment");
+                      setLoading(false);
+                    }
+                  } catch (err) {
+                    console.error(err);
+                    alert("An error occurred");
+                    setLoading(false);
+                  }
                 }}
-                className="w-full bg-[#b58b38] hover:bg-[#a37c2f] text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-colors mb-4 text-sm md:text-base"
+                disabled={loading}
+                className="w-full bg-[#b58b38] hover:bg-[#a37c2f] disabled:opacity-70 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-colors mb-4 text-sm md:text-base"
               >
-                <Plus className="w-5 h-5" />
-                মোবাইল ব্যাংকিং / কার্ড দিয়ে টাকা লোড করুন
+                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                {loading ? "Processing..." : "মোবাইল ব্যাংকিং / কার্ড দিয়ে টাকা লোড করুন"}
               </button>
               
               <div className="flex flex-wrap gap-2">
@@ -153,48 +187,6 @@ export default function WalletPage() {
           <CompactRightSidebar />
         </div>
       </main>
-
-      {/* Payment Modal */}
-      {isPaymentModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800">
-              <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Payment Details</h2>
-              <button onClick={() => setIsPaymentModalOpen(false)} className="p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Amount</label>
-                <input type="text" value={`৳${selectedAmount}`} disabled className="w-full px-4 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-400 font-semibold" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Select Payment Method</label>
-                <select className="w-full px-4 py-2 bg-transparent border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-[#b58b38] outline-none">
-                  <option value="" className="dark:bg-gray-900">Select a method</option>
-                  <option value="bkash" className="dark:bg-gray-900">bKash</option>
-                  <option value="nagad" className="dark:bg-gray-900">Nagad</option>
-                  <option value="rocket" className="dark:bg-gray-900">Rocket</option>
-                  <option value="card" className="dark:bg-gray-900">Credit/Debit Card</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pay From (Account/Card Number)</label>
-                <input type="text" placeholder="Enter account or card number" className="w-full px-4 py-2 bg-transparent border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-[#b58b38] outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Transaction Id</label>
-                <input type="text" placeholder="Enter transaction ID" className="w-full px-4 py-2 bg-transparent border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-[#b58b38] outline-none" />
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex justify-end gap-3">
-              <button onClick={() => setIsPaymentModalOpen(false)} className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors">Cancel</button>
-              <button className="px-6 py-2 text-sm font-medium text-white bg-[#b58b38] hover:bg-[#a37c2f] rounded-lg transition-colors shadow-md">Submit Payment</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

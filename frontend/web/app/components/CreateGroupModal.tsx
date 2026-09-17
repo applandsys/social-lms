@@ -133,7 +133,7 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white dark:bg-gray-900 rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-gray-900 rounded-xl w-full max-w-md max-h-full shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Create Group</h2>
