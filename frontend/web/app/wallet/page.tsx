@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import '../marketplace/marketplace.css';
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import CompactRightSidebar from "../components/CompactRightSidebar";
@@ -52,30 +53,33 @@ export default function WalletPage() {
           </div>
 
           {/* Points & Wallet Banner */}
-          <div className="bg-[#fdfbf7] dark:bg-[#242526] rounded-2xl border border-[#ece4d9] dark:border-gray-800 p-8 flex flex-col md:flex-row justify-between items-center md:items-start gap-8 shadow-sm">
-            
-            {/* Left Column: Points */}
-            <div className="flex-1 w-full border-b md:border-b-0 md:border-r border-[#ece4d9] dark:border-gray-800 pb-8 md:pb-0 md:pr-8">
-              <p className="text-gray-600 dark:text-gray-400 font-medium mb-4 text-sm md:text-base">বর্তমান পয়েন্ট ব্যালেন্স</p>
-              <div className="flex items-baseline gap-2 mb-4">
-                <span className="text-5xl md:text-6xl font-bold text-[#b58b38] dark:text-[#d4af37]">{points}</span>
-                <span className="text-gray-700 dark:text-gray-300 font-semibold text-lg md:text-xl">পয়েন্ট</span>
+          <div className="wallet" style={{ marginTop: 0 }}>
+            <div className="wallet-card">
+              <div className="wallet-label">🪙 বর্তমান পয়েন্ট ব্যালেন্স</div>
+              <div className="points-row">
+                <div className="points-num">{points}</div>
+                <div className="points-unit">পয়েন্ট</div>
               </div>
-              <p className="text-gray-700 dark:text-gray-300 font-semibold mb-4 text-base md:text-lg">এর মূল্যমান — ৳ {taka}</p>
-              <p className="text-gray-500 dark:text-gray-500 text-xs md:text-sm leading-relaxed max-w-sm">
-                রেট: ১০ পয়েন্ট = ১ টাকা। প্রতিটি পণ্যের সাথে কত টাকা যোগ করলে সেটি কেনা যাবে তা আলাদাভাবে দেখানো আছে।
-              </p>
+              <div className="equals">
+                💵 এর মূল্যমান — <b>৳ {taka}</b>
+              </div>
+              <div className="rate-note">
+                ℹ রেট: ১০ পয়েন্ট = ১ টাকা। প্রতিটি পণ্যের সাথে কত টাকা যোগ করলে সেটি কেনা যাবে তা আলাদাভাবে দেখানো আছে।
+              </div>
             </div>
-
-            {/* Right Column: Wallet & Load Money */}
-            <div className="flex-1 w-full bg-white dark:bg-[#18191a] rounded-xl border border-[#ece4d9] dark:border-gray-800 p-6 shadow-sm">
-              <p className="text-gray-600 dark:text-gray-400 font-medium mb-4 text-sm md:text-base">আপনার যোগ করা টাকা</p>
-              <div className="flex items-baseline gap-2 mb-6">
-                <span className="text-5xl md:text-6xl font-bold text-gray-800 dark:text-gray-100">৳ ০</span>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 font-semibold mb-6 text-sm md:text-base">সর্বমোট কেনাকাটার ক্ষমতা — <span className="text-[#b58b38] dark:text-[#d4af37]">৳ {taka}</span></p>
+            <div className="topup-box">
+              <label>💳 আপনার যোগ করা টাকা</label>
+              <div className="added-amount">৳ ০</div>
               
+              <div className="total-cap-card">
+                <div className="total-cap-icon">🛍️</div>
+                <div className="total-cap-info">
+                  <div className="total-cap-text">পয়েন্ট থেকে আপনার একাউন্টে আছে <b className="total-cap-value">৳ {taka}</b>। আরও টাকা যোগ করুন।</div>
+                </div>
+              </div>
+
               <button 
+                className="add-money-main-btn" 
                 onClick={async () => {
                   if (!selectedAmount) {
                     alert("Please select an amount first.");
@@ -105,25 +109,25 @@ export default function WalletPage() {
                   }
                 }}
                 disabled={loading}
-                className="w-full bg-[#b58b38] hover:bg-[#a37c2f] disabled:opacity-70 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-colors mb-4 text-sm md:text-base"
+                style={{ opacity: loading ? 0.7 : 1 }}
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-                {loading ? "Processing..." : "মোবাইল ব্যাংকিং / কার্ড দিয়ে টাকা লোড করুন"}
+                {loading ? <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" /> : <span className="em">➕</span>}
+                {loading ? " Processing..." : " মোবাইল ব্যাংকিং / কার্ড দিয়ে টাকা লোড করুন"}
               </button>
-              
-              <div className="flex flex-wrap gap-2">
+
+              <div className="quick-add">
                 {amounts.map((amount) => (
                   <button 
                     key={amount} 
                     onClick={() => setSelectedAmount(amount)}
-                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors border ${selectedAmount === amount ? 'bg-[#b58b38] text-white border-[#b58b38]' : 'bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'}`}
+                    className={selectedAmount === amount ? "bg-[#FCD43F] text-[#242424] border-[#FCD43F]" : ""}
+                    style={selectedAmount === amount ? { backgroundColor: 'var(--gold-bg)', borderColor: 'var(--gold-soft)', color: 'var(--gold)' } : {}}
                   >
                     + ৳{amount}
                   </button>
                 ))}
               </div>
             </div>
-
           </div>
           {/* Transaction History Section */}
           <div className="bg-white dark:bg-[#242526] rounded-3xl p-8 shadow-sm border border-gray-100 dark:border-gray-800 mt-4">

@@ -1,7 +1,9 @@
 import { API_URL } from '../../lib/config';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Upload, Plus } from 'lucide-react';
+import { X, Upload, Plus, Crop } from 'lucide-react';
+import Cropper from 'react-easy-crop';
+import getCroppedImg from '../../lib/cropImage';
 
 interface CreateGroupModalProps {
   isOpen: boolean;
@@ -20,12 +22,14 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [isCropping, setIsCropping] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  if (!isOpen || !mounted) return null;
 
   const handleSubmit = async () => {
     setError('');
@@ -98,22 +102,34 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
       return;
     }
 
-    const img = new Image();
     const objectUrl = URL.createObjectURL(file);
-    
-    img.onload = () => {
-      if (img.width < 820 || img.height < 312) {
-        setError('Image minimum dimensions must be 820x312 pixels');
-        URL.revokeObjectURL(objectUrl);
-        return;
-      }
-      setBannerFile(file);
-      setBannerPreview(objectUrl);
-      setError('');
-    };
-    
-    img.src = objectUrl;
+    setBannerPreview(objectUrl);
+    setIsCropping(true);
+    setError('');
   };
+
+  const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  const showCroppedImage = useCallback(async () => {
+    try {
+      if (!bannerPreview || !croppedAreaPixels) return;
+      const croppedImageFile = await getCroppedImg(
+        bannerPreview,
+        croppedAreaPixels,
+        0
+      );
+      if (croppedImageFile) {
+        setBannerFile(croppedImageFile);
+        setBannerPreview(URL.createObjectURL(croppedImageFile));
+        setIsCropping(false);
+      }
+    } catch (e) {
+      console.error(e);
+      setError('Failed to crop image');
+    }
+  }, [croppedAreaPixels, bannerPreview]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -208,7 +224,37 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
               accept="image/*" 
               onChange={handleFileChange} 
             />
-            {bannerPreview ? (
+            {isCropping && bannerPreview ? (
+              <div className="mt-1 border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden flex flex-col">
+                <div className="relative w-full h-64 bg-gray-900">
+                  <Cropper
+                    image={bannerPreview}
+                    crop={crop}
+                    zoom={zoom}
+                    aspect={820 / 312}
+                    onCropChange={setCrop}
+                    onCropComplete={onCropComplete}
+                    onZoomChange={setZoom}
+                  />
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                  <input
+                    type="range"
+                    value={zoom}
+                    min={1}
+                    max={3}
+                    step={0.1}
+                    aria-labelledby="Zoom"
+                    onChange={(e) => setZoom(Number(e.target.value))}
+                    className="w-1/2"
+                  />
+                  <div className="flex gap-2">
+                    <button onClick={() => { setIsCropping(false); setBannerPreview(null); }} className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">Cancel</button>
+                    <button onClick={showCroppedImage} className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium flex items-center gap-1"><Crop className="w-4 h-4"/> Crop</button>
+                  </div>
+                </div>
+              </div>
+            ) : bannerPreview ? (
               <div className="relative mt-1 border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden group">
                 <img src={bannerPreview} alt="Banner Preview" className="w-full h-32 object-cover" />
                 <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
@@ -233,9 +279,6 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-500">
                     PNG, JPG, GIF up to 10MB
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                    Minimum dimensions: 820x312 pixels
                   </p>
                 </div>
               </div>
@@ -267,15 +310,18 @@ export default function CreateGroupModal({ isOpen, onClose, onGroupCreated }: Cr
           </button>
           <button 
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || isCropping}
             className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-md shadow-blue-500/20 disabled:opacity-50"
+            title={isCropping ? "Please crop the image first" : ""}
           >
-            {loading ? 'Creating...' : 'Submit'}
+            {loading ? 'Creating...' : isCropping ? 'Crop Image First' : 'Submit'}
           </button>
         </div>
       </div>
     </div>
   );
+
+  if (!isOpen || !mounted) return null;
 
   return createPortal(modalContent, document.body);
 }

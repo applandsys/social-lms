@@ -1,7 +1,9 @@
 import { API_URL } from '../../lib/config';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Upload, Plus } from 'lucide-react';
+import { X, Upload, Plus, Crop } from 'lucide-react';
+import Cropper from 'react-easy-crop';
+import getCroppedImg from '../../lib/cropImage';
 
 interface CreatePageModalProps {
   isOpen: boolean;
@@ -17,12 +19,18 @@ export default function CreatePageModal({ isOpen, onClose, onPageCreated }: Crea
   const [inviteFriends, setInviteFriends] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [isCropping, setIsCropping] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  if (!isOpen || !mounted) return null;
 
   const handleSubmit = async () => {
     setError('');
@@ -34,11 +42,28 @@ export default function CreatePageModal({ isOpen, onClose, onPageCreated }: Crea
 
     setLoading(true);
     try {
+      let bannerUrl = null;
+      if (bannerFile) {
+        const formData = new FormData();
+        formData.append("file", bannerFile);
+        
+        const uploadRes = await fetch(`${API_URL}/upload/image`, {
+          method: 'POST',
+          credentials: 'include',
+          body: formData
+        });
+        
+        if (!uploadRes.ok) throw new Error("Failed to upload image");
+        
+        const { url } = await uploadRes.json();
+        bannerUrl = url;
+      }
+
       const res = await fetch(`${API_URL}/pages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name: pageName, category, shortDescription })
+        body: JSON.stringify({ name: pageName, category, shortDescription, banner: bannerUrl })
       });
 
       if (!res.ok) {
@@ -57,12 +82,70 @@ export default function CreatePageModal({ isOpen, onClose, onPageCreated }: Crea
       setCategory('');
       setShortDescription('');
       setInviteFriends('');
+      setBannerFile(null);
+      if (bannerPreview) URL.revokeObjectURL(bannerPreview);
+      setBannerPreview(null);
       onClose();
     } catch (err: any) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const validateAndSetImage = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Please upload a valid image file');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('Image must be less than 10MB');
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    setBannerPreview(objectUrl);
+    setIsCropping(true);
+    setError('');
+  };
+
+  const onCropComplete = useCallback((croppedArea: any, croppedAreaPixels: any) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  const showCroppedImage = useCallback(async () => {
+    try {
+      if (!bannerPreview || !croppedAreaPixels) return;
+      const croppedImageFile = await getCroppedImg(
+        bannerPreview,
+        croppedAreaPixels,
+        0
+      );
+      if (croppedImageFile) {
+        setBannerFile(croppedImageFile);
+        setBannerPreview(URL.createObjectURL(croppedImageFile));
+        setIsCropping(false);
+      }
+    } catch (e) {
+      console.error(e);
+      setError('Failed to crop image');
+    }
+  }, [croppedAreaPixels, bannerPreview]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) validateAndSetImage(file);
+    if (e.target) e.target.value = '';
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) validateAndSetImage(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
   };
 
   const modalContent = (
@@ -135,20 +218,72 @@ export default function CreatePageModal({ isOpen, onClose, onPageCreated }: Crea
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Upload Banner
             </label>
-            <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-lg hover:border-blue-500 transition-colors cursor-pointer group">
-              <div className="space-y-1 text-center">
-                <Upload className="mx-auto h-12 w-12 text-gray-400 group-hover:text-blue-500 transition-colors" />
-                <div className="flex text-sm text-gray-600 dark:text-gray-400">
-                  <span className="relative cursor-pointer bg-transparent rounded-md font-medium text-blue-600 hover:text-blue-500">
-                    <span>Upload a file</span>
-                  </span>
-                  <p className="pl-1">or drag and drop</p>
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              className="hidden" 
+              accept="image/*" 
+              onChange={handleFileChange} 
+            />
+            {isCropping && bannerPreview ? (
+              <div className="mt-1 border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden flex flex-col">
+                <div className="relative w-full h-64 bg-gray-900">
+                  <Cropper
+                    image={bannerPreview}
+                    crop={crop}
+                    zoom={zoom}
+                    aspect={820 / 312}
+                    onCropChange={setCrop}
+                    onCropComplete={onCropComplete}
+                    onZoomChange={setZoom}
+                  />
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-500">
-                  PNG, JPG, GIF up to 10MB
-                </p>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                  <input
+                    type="range"
+                    value={zoom}
+                    min={1}
+                    max={3}
+                    step={0.1}
+                    aria-labelledby="Zoom"
+                    onChange={(e) => setZoom(Number(e.target.value))}
+                    className="w-1/2"
+                  />
+                  <div className="flex gap-2">
+                    <button onClick={() => { setIsCropping(false); setBannerPreview(null); }} className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">Cancel</button>
+                    <button onClick={showCroppedImage} className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium flex items-center gap-1"><Crop className="w-4 h-4"/> Crop</button>
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : bannerPreview ? (
+              <div className="relative mt-1 border border-gray-300 dark:border-gray-700 rounded-lg overflow-hidden group">
+                <img src={bannerPreview} alt="Banner Preview" className="w-full h-32 object-cover" />
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                   <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-white text-gray-900 rounded-md text-sm font-medium">Change</button>
+                   <button onClick={() => { setBannerFile(null); setBannerPreview(null); }} className="px-3 py-1.5 bg-red-600 text-white rounded-md text-sm font-medium">Remove</button>
+                </div>
+              </div>
+            ) : (
+              <div 
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 dark:border-gray-700 border-dashed rounded-lg hover:border-blue-500 transition-colors cursor-pointer group"
+              >
+                <div className="space-y-1 text-center">
+                  <Upload className="mx-auto h-12 w-12 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                  <div className="flex text-sm text-gray-600 dark:text-gray-400">
+                    <span className="relative cursor-pointer bg-transparent rounded-md font-medium text-blue-600 hover:text-blue-500">
+                      <span>Upload a file</span>
+                    </span>
+                    <p className="pl-1">or drag and drop</p>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-500">
+                    PNG, JPG, GIF up to 10MB
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
@@ -176,15 +311,18 @@ export default function CreatePageModal({ isOpen, onClose, onPageCreated }: Crea
           </button>
           <button 
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || isCropping}
             className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-md shadow-blue-500/20 disabled:opacity-50"
+            title={isCropping ? "Please crop the image first" : ""}
           >
-            {loading ? 'Creating...' : 'Submit'}
+            {loading ? 'Creating...' : isCropping ? 'Crop Image First' : 'Submit'}
           </button>
         </div>
       </div>
     </div>
   );
+
+  if (!isOpen || !mounted) return null;
 
   return createPortal(modalContent, document.body);
 }

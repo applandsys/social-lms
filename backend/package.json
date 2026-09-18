@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "tsup src/server.ts --format cjs --clean",
+    "build": "tsup src/server.ts src/db/seed-admin.ts src/db/run-migration.ts --format cjs --clean",
     "dev": "tsx watch src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
