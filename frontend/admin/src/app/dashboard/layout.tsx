@@ -11,7 +11,9 @@ import {
   Bell, 
   Menu,
   X,
-  ChevronDown
+  ChevronDown,
+  ChevronRight,
+  List
 } from 'lucide-react';
 import { authClient } from '@/lib/auth';
 
@@ -22,6 +24,7 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
   const [user, setUser] = useState<any>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -43,10 +46,23 @@ export default function DashboardLayout({
     router.push('/');
   };
 
+  const toggleMenu = (name: string) => {
+    setOpenMenus(prev => ({ ...prev, [name]: !prev[name] }));
+  };
+
   const navItems = [
     { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Users', href: '/dashboard/users', icon: Users },
     { name: 'Courses', href: '/dashboard/courses', icon: BookOpen },
+    {
+      name: 'Categories',
+      icon: List,
+      subItems: [
+        { name: 'Page Categories', href: '/dashboard/categories/pages' },
+        { name: 'Group Categories', href: '/dashboard/categories/groups' },
+        { name: 'Marketplace Categories', href: '/dashboard/categories/marketplace' }
+      ]
+    },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },
   ];
 
@@ -85,11 +101,57 @@ export default function DashboardLayout({
 
         <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-1">
           {navItems.map((item) => {
+            if (item.subItems) {
+              const isAnyChildActive = item.subItems.some(sub => pathname === sub.href);
+              const isOpen = openMenus[item.name] || isAnyChildActive;
+              
+              return (
+                <div key={item.name} className="flex flex-col space-y-1">
+                  <button
+                    onClick={() => toggleMenu(item.name)}
+                    className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 ${
+                      isAnyChildActive
+                        ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium' 
+                        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-gray-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <item.icon className={`w-5 h-5 ${isAnyChildActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'}`} />
+                      {item.name}
+                    </div>
+                    {isOpen ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />}
+                  </button>
+                  
+                  {isOpen && (
+                    <div className="flex flex-col pl-11 pr-2 space-y-1 pt-1">
+                      {item.subItems.map(sub => {
+                        const isSubActive = pathname === sub.href;
+                        return (
+                          <a
+                            key={sub.name}
+                            href={sub.href}
+                            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-all duration-200 ${
+                              isSubActive
+                                ? 'bg-blue-50/50 dark:bg-blue-900/10 text-blue-600 dark:text-blue-400 font-medium'
+                                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800/50 hover:text-gray-900 dark:hover:text-gray-200'
+                            }`}
+                          >
+                            <div className={`w-1.5 h-1.5 rounded-full ${isSubActive ? 'bg-blue-600 dark:bg-blue-400' : 'bg-gray-300 dark:bg-gray-600'}`} />
+                            {sub.name}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
             const isActive = pathname === item.href;
             return (
               <a
                 key={item.name}
-                href={item.href}
+                href={item.href!}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                   isActive 
                     ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium' 
@@ -117,7 +179,9 @@ export default function DashboardLayout({
               <Menu className="w-5 h-5" />
             </button>
             <h1 className="text-xl font-semibold text-gray-800 dark:text-white hidden sm:block">
-              {navItems.find(item => item.href === pathname)?.name || 'Dashboard'}
+              {navItems.find(item => item.href === pathname)?.name || 
+               navItems.find(item => item.subItems?.some(sub => sub.href === pathname))?.subItems?.find(sub => sub.href === pathname)?.name || 
+               'Dashboard'}
             </h1>
           </div>
 
