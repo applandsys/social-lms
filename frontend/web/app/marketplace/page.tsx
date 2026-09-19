@@ -43,6 +43,113 @@ export default function MarketplacePage() {
     if (dashboardBtn) {
       dashboardBtn.addEventListener('click', () => setIsDashboardOpen(true));
     }
+
+    // Add Money Modal Logic
+    const addMoneyOverlay = document.getElementById('addMoneyOverlay');
+    const addMoneyBtn = document.getElementById('addMoneyBtn');
+    const openAddMoneyMain = document.getElementById('openAddMoneyMain');
+    const closeAddMoneyBtn = document.getElementById('closeAddMoney');
+    const amAmount = document.getElementById('amAmount') as HTMLInputElement;
+    const amMobileFields = document.getElementById('amMobileFields');
+    const amCardFields = document.getElementById('amCardFields');
+    const payTabs = document.querySelectorAll('.pay-tab');
+    const amQuick = document.getElementById('amQuick');
+    const amForm = document.getElementById('amForm');
+    const amProcessing = document.getElementById('amProcessing');
+    const amSuccess = document.getElementById('amSuccess');
+    const amSubmit = document.getElementById('amSubmit');
+    const amDone = document.getElementById('amDone');
+
+    const toBn = (num: number | string) => String(num).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[parseInt(d, 10)]);
+
+    function resetAddMoneyModal() {
+      if (amForm) amForm.style.display = 'block';
+      if (amProcessing) amProcessing.style.display = 'none';
+      if (amSuccess) amSuccess.style.display = 'none';
+      if (amAmount) amAmount.value = '';
+      document.querySelectorAll('.am-quick button').forEach(b => b.classList.remove('active'));
+    }
+
+    function openAddMoney(presetAmount?: string | number) {
+      resetAddMoneyModal();
+      if (amAmount && presetAmount) amAmount.value = presetAmount.toString();
+      if (addMoneyOverlay) addMoneyOverlay.classList.add('show');
+    }
+
+    function closeAddMoney() {
+      if (addMoneyOverlay) addMoneyOverlay.classList.remove('show');
+    }
+
+    if (addMoneyBtn) addMoneyBtn.addEventListener('click', () => openAddMoney());
+    if (openAddMoneyMain) openAddMoneyMain.addEventListener('click', () => openAddMoney());
+    if (closeAddMoneyBtn) closeAddMoneyBtn.addEventListener('click', closeAddMoney);
+    if (addMoneyOverlay) addMoneyOverlay.addEventListener('click', (e) => {
+      if (e.target === addMoneyOverlay) closeAddMoney();
+    });
+
+    // Payment method tabs
+    let selectedMethod = 'bkash';
+    payTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        payTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        selectedMethod = (tab as HTMLElement).dataset.method || 'bkash';
+        if (selectedMethod === 'card') {
+          if (amMobileFields) amMobileFields.classList.remove('show');
+          if (amCardFields) amCardFields.classList.add('show');
+        } else {
+          if (amCardFields) amCardFields.classList.remove('show');
+          if (amMobileFields) amMobileFields.classList.add('show');
+        }
+      });
+    });
+
+    // Quick add chips
+    if (amQuick) {
+      amQuick.innerHTML = ''; // clear previous in case of re-run
+      [50, 100, 200, 500, 1000].forEach(amt => {
+        const b = document.createElement('button');
+        b.textContent = '৳' + toBn(amt);
+        b.addEventListener('click', () => {
+          if (amAmount) amAmount.value = amt.toString();
+          document.querySelectorAll('.am-quick button').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        });
+        amQuick.appendChild(b);
+      });
+    }
+
+    // Submit logic
+    if (amSubmit) {
+      amSubmit.addEventListener('click', () => {
+        const amt = parseInt(amAmount?.value || '0', 10);
+        if (!amt || amt < 10) { alert('সঠিক পরিমাণ লিখুন (সর্বনিম্ন ৳১০)।'); return; }
+        
+        if (selectedMethod !== 'card') {
+          const phone = (document.getElementById('amPhone') as HTMLInputElement)?.value.trim();
+          if (!phone) { alert('মোবাইল নম্বর দিন।'); return; }
+        } else {
+          const cardNum = (document.getElementById('amCardNum') as HTMLInputElement)?.value.trim();
+          if (!cardNum) { alert('কার্ড নম্বর দিন।'); return; }
+        }
+
+        if (amForm) amForm.style.display = 'none';
+        if (amProcessing) amProcessing.style.display = 'flex';
+
+        setTimeout(() => {
+          if (amProcessing) amProcessing.style.display = 'none';
+          if (amSuccess) {
+            amSuccess.style.display = 'block';
+            const amSuccessText = document.getElementById('amSuccessText');
+            if (amSuccessText) amSuccessText.textContent = '৳' + toBn(amt);
+          }
+        }, 1500);
+      });
+    }
+
+    if (amDone) {
+      amDone.addEventListener('click', closeAddMoney);
+    }
   }, []);
 
   return (
