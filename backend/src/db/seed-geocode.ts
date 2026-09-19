@@ -6,13 +6,13 @@ import path from "path";
 async function main() {
   console.log("Starting geocode seed...");
 
-  const repoPath = path.join(__dirname, "../../../bangladesh-geocode");
+  const repoPath = path.join(__dirname, "data");
 
   // Read files
-  const divisionsFile = fs.readFileSync(path.join(repoPath, "divisions/divisions.json"), "utf8");
-  const districtsFile = fs.readFileSync(path.join(repoPath, "districts/districts.json"), "utf8");
-  const upazilasFile = fs.readFileSync(path.join(repoPath, "upazilas/upazilas.json"), "utf8");
-  const unionsFile = fs.readFileSync(path.join(repoPath, "unions/unions.json"), "utf8");
+  const divisionsFile = fs.readFileSync(path.join(repoPath, "divisions.json"), "utf8");
+  const districtsFile = fs.readFileSync(path.join(repoPath, "districts.json"), "utf8");
+  const upazilasFile = fs.readFileSync(path.join(repoPath, "upazilas.json"), "utf8");
+  const unionsFile = fs.readFileSync(path.join(repoPath, "unions.json"), "utf8");
 
   // Parse JSON
   const divisionsJson = JSON.parse(divisionsFile);

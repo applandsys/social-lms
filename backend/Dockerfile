@@ -27,6 +27,8 @@ RUN npm ci --omit=dev
 
 # Copy built files from the builder stage
 COPY --from=builder /app/dist ./dist
+# Copy geocode data for seeding
+COPY --from=builder /app/src/db/data ./dist/db/data
 # Copy Drizzle migrations and config for production migrations
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/drizzle.config.ts ./
