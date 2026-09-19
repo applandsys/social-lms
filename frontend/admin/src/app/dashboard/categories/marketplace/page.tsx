@@ -1,24 +1,19 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Search, Save, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, Edit2, Trash2, Search, Save, X, Loader2 } from 'lucide-react';
 
 type Category = {
   id: string;
   name: string;
   description: string;
+  icon: string;
   createdAt: string;
 };
 
-// Initial mock data
-const INITIAL_CATEGORIES: Category[] = [
-  { id: '1', name: 'Digital Products', description: 'E-books, courses, templates, and software.', createdAt: '2026-09-19' },
-  { id: '2', name: 'Physical Goods', description: 'Merchandise, books, and hardware.', createdAt: '2026-09-18' },
-  { id: '3', name: 'Services', description: 'Consulting, tutoring, and freelance work.', createdAt: '2026-09-17' },
-];
-
 export default function MarketplaceCategories() {
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   
@@ -26,58 +21,96 @@ export default function MarketplaceCategories() {
   const [formData, setFormData] = useState({
     id: '',
     name: '',
-    description: ''
+    description: '',
+    icon: ''
   });
 
   const filteredCategories = categories.filter(cat => 
     cat.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    cat.description.toLowerCase().includes(searchQuery.toLowerCase())
+    (cat.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const fetchCategories = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_PATH || 'http://localhost:8000/api'}/categories/marketplace`);
+      if (res.ok) {
+        const data = await res.json();
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch categories", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   const handleEdit = (category: Category) => {
     setFormData({
       id: category.id,
       name: category.name,
-      description: category.description
+      description: category.description,
+      icon: category.icon
     });
     setIsEditing(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this category?')) {
-      setCategories(categories.filter(c => c.id !== id));
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_PATH || 'http://localhost:8000/api'}/categories/marketplace/${id}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        });
+        if (res.ok) {
+          setCategories(categories.filter(c => c.id !== id));
+        } else {
+          alert('Failed to delete category');
+        }
+      } catch (error) {
+        console.error("Error deleting category", error);
+      }
     }
   };
 
   const handleCancelEdit = () => {
-    setFormData({ id: '', name: '', description: '' });
+    setFormData({ id: '', name: '', description: '', icon: '' });
     setIsEditing(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name) return;
 
-    if (isEditing) {
-      // Update existing
-      setCategories(categories.map(c => 
-        c.id === formData.id 
-          ? { ...c, name: formData.name, description: formData.description } 
-          : c
-      ));
-    } else {
-      // Add new
-      const newCategory: Category = {
-        id: Math.random().toString(36).substr(2, 9),
-        name: formData.name,
-        description: formData.description,
-        createdAt: new Date().toISOString().split('T')[0]
-      };
-      setCategories([newCategory, ...categories]);
+    try {
+      const url = `${process.env.NEXT_PUBLIC_PATH || 'http://localhost:8000/api'}/categories/marketplace${isEditing ? `/${formData.id}` : ''}`;
+      const method = isEditing ? 'PUT' : 'POST';
+      
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: formData.name,
+          description: formData.description,
+          icon: formData.icon
+        }),
+      });
+
+      if (res.ok) {
+        fetchCategories();
+        handleCancelEdit();
+      } else {
+        alert("Failed to save category");
+      }
+    } catch (error) {
+      console.error("Error saving category", error);
+      alert("Error saving category");
     }
-    
-    // Reset form
-    handleCancelEdit();
   };
 
   return (
@@ -107,6 +140,20 @@ export default function MarketplaceCategories() {
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
                 placeholder="e.g. Digital Products"
+                className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all text-gray-900 dark:text-white outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="icon" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Icon Image (URL or Emoji)
+              </label>
+              <input
+                type="text"
+                id="icon"
+                value={formData.icon}
+                onChange={(e) => setFormData({...formData, icon: e.target.value})}
+                placeholder="e.g. 💻 or https://..."
                 className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all text-gray-900 dark:text-white outline-none"
               />
             </div>
@@ -182,7 +229,12 @@ export default function MarketplaceCategories() {
 
           {/* List Content */}
           <div className="p-0">
-            {filteredCategories.length === 0 ? (
+            {isLoading ? (
+              <div className="p-12 text-center flex flex-col items-center">
+                <Loader2 className="w-8 h-8 text-purple-500 animate-spin mb-4" />
+                <h3 className="text-gray-900 dark:text-white font-medium mb-1">Loading categories...</h3>
+              </div>
+            ) : filteredCategories.length === 0 ? (
               <div className="p-12 text-center flex flex-col items-center">
                 <div className="w-16 h-16 bg-gray-50 dark:bg-gray-900 rounded-full flex items-center justify-center mb-4">
                   <Search className="w-8 h-8 text-gray-400" />
@@ -195,15 +247,24 @@ export default function MarketplaceCategories() {
                 {filteredCategories.map((category) => (
                   <li key={category.id} className="p-4 sm:px-6 hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors group">
                     <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-base font-semibold text-gray-900 dark:text-white truncate">
-                          {category.name}
-                        </h4>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
-                          {category.description || 'No description provided.'}
-                        </p>
-                        <div className="mt-2 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                          Created {category.createdAt}
+                      <div className="flex items-start gap-4 flex-1 min-w-0">
+                        <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden">
+                          {category.icon?.startsWith('http') ? (
+                            <img src={category.icon} alt={category.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{category.icon}</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-base font-semibold text-gray-900 dark:text-white truncate">
+                            {category.name}
+                          </h4>
+                          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
+                            {category.description || 'No description provided.'}
+                          </p>
+                          <div className="mt-2 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                            Created {category.createdAt}
+                          </div>
                         </div>
                       </div>
                       

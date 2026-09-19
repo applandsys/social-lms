@@ -150,6 +150,124 @@ export default function MarketplacePage() {
     if (amDone) {
       amDone.addEventListener('click', closeAddMoney);
     }
+
+    // Cart Drawer Logic
+    const cartDrawer = document.getElementById('cartDrawer');
+    const drawerOverlay = document.getElementById('drawerOverlay');
+    const cartBtn = document.getElementById('cartBtn');
+    const ybCartBtn = document.getElementById('ybCartBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawer');
+
+    function openDrawer() {
+      if (cartDrawer) cartDrawer.classList.add('show');
+      if (drawerOverlay) drawerOverlay.classList.add('show');
+    }
+    
+    function closeDrawer() {
+      if (cartDrawer) cartDrawer.classList.remove('show');
+      if (drawerOverlay) drawerOverlay.classList.remove('show');
+    }
+
+    if (cartBtn) cartBtn.addEventListener('click', openDrawer);
+    if (ybCartBtn) ybCartBtn.addEventListener('click', openDrawer);
+    if (closeDrawerBtn) closeDrawerBtn.addEventListener('click', closeDrawer);
+    if (drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
+
+    // Post Ad Modal Logic
+    const postAdOverlay = document.getElementById('postAdOverlay');
+    const postAdBtn = document.getElementById('postAdBtn');
+    const closePostAdBtn = document.getElementById('closePostAd');
+
+    function openPostAd() {
+      if (postAdOverlay) postAdOverlay.classList.add('show');
+      
+      // Select the 'new' tab by default
+      document.querySelectorAll('.post-tab').forEach(t => t.classList.remove('active'));
+      const tabNew = document.querySelector('.post-tab[data-tab="new"]');
+      if (tabNew) tabNew.classList.add('active');
+      
+      const tabNewContent = document.getElementById('tabNew');
+      if (tabNewContent) {
+        document.querySelectorAll('.post-tab-content').forEach(c => c.classList.remove('active'));
+        tabNewContent.classList.add('active');
+      }
+    }
+
+    if (postAdBtn) postAdBtn.addEventListener('click', openPostAd);
+    if (closePostAdBtn) closePostAdBtn.addEventListener('click', () => {
+      if (postAdOverlay) postAdOverlay.classList.remove('show');
+    });
+    if (postAdOverlay) {
+      postAdOverlay.addEventListener('click', (e) => {
+        if (e.target === postAdOverlay) postAdOverlay.classList.remove('show');
+      });
+    }
+
+    // Add tab switching logic for Post Ad Modal
+    document.querySelectorAll('.post-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const name = (tab as HTMLElement).dataset.tab;
+        
+        // Update tab buttons
+        document.querySelectorAll('.post-tab').forEach(t => t.classList.toggle('active', (t as HTMLElement).dataset.tab === name));
+        
+        // Update tab contents
+        const contentIdMap: Record<string, string> = {
+          'new': 'tabNew',
+          'running': 'tabRunning',
+          'offers': 'tabOffers',
+          'expired': 'tabExpired',
+          'viewers': 'tabViewers',
+          'admin': 'tabAdminReview',
+          'dash': 'tabDash'
+        };
+        
+        Object.entries(contentIdMap).forEach(([tabName, id]) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('active', name === tabName);
+        });
+      });
+    });
+
+    // Dynamic Marketplace Categories for Post Ad Modal
+    const fetchMarketplaceCategories = async () => {
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_PATH || 'http://localhost:8000/api'}/categories/marketplace`);
+        if (res.ok) {
+          const categories = await res.json();
+          const grid = document.getElementById('pfCatGrid');
+          if (grid) {
+            grid.innerHTML = ''; // Clear hardcoded HTML
+            categories.forEach((cat: any) => {
+              const div = document.createElement('div');
+              div.className = 'cat-select-item';
+              div.dataset.cat = cat.id; // Or cat.name
+              
+              const iconUrl = cat.icon || '📦';
+              const isUrl = iconUrl.startsWith('http');
+              
+              if (isUrl) {
+                div.innerHTML = `<img src="${iconUrl}" alt="${cat.name}" style="width:24px;height:24px;object-fit:cover;border-radius:4px;margin-right:6px;" />${cat.name}`;
+              } else {
+                div.innerHTML = `<span class="em">${iconUrl}</span>${cat.name}`;
+              }
+              
+              div.addEventListener('click', () => {
+                document.querySelectorAll('.cat-select-item').forEach(x => x.classList.remove('sel'));
+                div.classList.add('sel');
+              });
+              
+              grid.appendChild(div);
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch marketplace categories for modal', err);
+      }
+    };
+    
+    fetchMarketplaceCategories();
+
   }, []);
 
   return (
