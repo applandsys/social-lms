@@ -69,6 +69,7 @@ import pageRouter from "./modules/page/page.routes";
 import studyAbroadOfferRouter from "./modules/study-abroad-offer/study-abroad-offer.routes";
 import bkashRouter from "./modules/bkash/bkash.routes";
 import marketplaceCategoryRouter from "./modules/marketplace-category/marketplace-category.routes";
+import locationRouter from "./modules/location/location.routes";
 // Routes
 app.use("/api/posts", postRouter);
 app.use("/api/upload", uploadRouter);
@@ -80,6 +81,7 @@ app.use("/api/pages", pageRouter);
 app.use("/api/study-abroad-offers", studyAbroadOfferRouter);
 app.use("/api/bkash", bkashRouter);
 app.use("/api/categories/marketplace", marketplaceCategoryRouter);
+app.use("/api/locations", locationRouter);
 
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });

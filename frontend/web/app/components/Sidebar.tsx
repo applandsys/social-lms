@@ -14,6 +14,13 @@ export default function Sidebar() {
   const [myGroups, setMyGroups] = useState<any[]>([]);
   const [isCreatePageOpen, setIsCreatePageOpen] = useState(false);
   const [myPages, setMyPages] = useState<any[]>([]);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const handleToggle = () => setIsMobileSidebarOpen(prev => !prev);
+    window.addEventListener('toggleSidebar', handleToggle);
+    return () => window.removeEventListener('toggleSidebar', handleToggle);
+  }, []);
 
   useEffect(() => {
     fetch(`${API_URL}/groups/my-groups`, { credentials: 'include' })
@@ -70,7 +77,22 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-64 h-[calc(100vh-4rem)] sticky top-16 hidden lg:flex flex-col py-6 overflow-y-auto">
+    <>
+      {/* Mobile Overlay */}
+      {isMobileSidebarOpen && (
+        <div 
+          className="fixed top-16 left-0 right-0 bottom-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+      
+      <aside className={`
+        w-64 h-[calc(100vh-4rem)] flex-col py-6 overflow-y-auto
+        fixed lg:sticky top-16 left-0 z-50 bg-white dark:bg-gray-900 lg:bg-transparent
+        transition-transform duration-300 ease-in-out
+        ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        flex lg:flex border-r lg:border-none border-gray-200 dark:border-gray-800
+      `}>
       <nav className="flex-1 px-4 space-y-2">
         {menuItems.map((item, index) => (
           <div key={index}>
@@ -213,5 +235,6 @@ export default function Sidebar() {
         onPageCreated={(newPage) => setMyPages([newPage, ...myPages])}
       />
     </aside>
+    </>
   );
 }

@@ -98,10 +98,13 @@ export default function Navbar() {
   return (
     <nav className="fixed top-0 w-full bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 z-50 h-16">
       <div className="max-w-[1600px] mx-auto px-4 h-full flex items-center justify-between">
-        <div className="flex items-center gap-4 w-1/4">
-          <Menu className="w-6 h-6 text-gray-500 lg:hidden cursor-pointer" />
+        <div className="flex items-center gap-3 w-auto lg:w-1/4">
+          <Menu 
+            className="w-6 h-6 text-gray-500 lg:hidden cursor-pointer shrink-0" 
+            onClick={() => window.dispatchEvent(new CustomEvent('toggleSidebar'))}
+          />
           <Link href='/'>
-            <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400 cursor-pointer">BanglaStudent</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 cursor-pointer">BanglaStudent</h1>
           </Link>
         </div>
 

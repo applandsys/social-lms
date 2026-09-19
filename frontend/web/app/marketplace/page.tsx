@@ -268,6 +268,108 @@ export default function MarketplacePage() {
     
     fetchMarketplaceCategories();
 
+    // Dynamic Locations for Post Ad Modal
+    const API_BASE = process.env.NEXT_PUBLIC_PATH || 'http://localhost:8000/api';
+    
+    const pfDiv = document.getElementById('pfDivision') as HTMLSelectElement;
+    const pfDist = document.getElementById('pfDistrict') as HTMLSelectElement;
+    const pfUpazila = document.getElementById('pfUpazila') as HTMLSelectElement;
+    const pfThana = document.getElementById('pfThana') as HTMLSelectElement;
+
+    if (pfDiv && pfDist && pfUpazila && pfThana) {
+      // 1. Fetch Divisions
+      fetch(`${API_BASE}/locations/divisions`)
+        .then(res => res.json())
+        .then(data => {
+          pfDiv.innerHTML = '<option value="">বিভাগ বাছাই করুন</option>';
+          data.forEach((d: any) => {
+            const opt = document.createElement('option');
+            opt.value = d.bn_name;
+            opt.dataset.id = d.id;
+            opt.textContent = d.bn_name;
+            pfDiv.appendChild(opt);
+          });
+        }).catch(err => console.error("Error fetching divisions", err));
+
+      // 2. On Division Change
+      pfDiv.addEventListener('change', (e: any) => {
+        const selOpt = pfDiv.options[pfDiv.selectedIndex];
+        const divId = selOpt.dataset.id;
+        pfDist.innerHTML = '<option value="">আগে বিভাগ বাছাই করুন</option>';
+        pfUpazila.innerHTML = '<option value="">আগে জেলা বাছাই করুন</option>';
+        pfThana.innerHTML = '<option value="">আগে উপজেলা বাছাই করুন</option>';
+        pfDist.disabled = true;
+        pfUpazila.disabled = true;
+        pfThana.disabled = true;
+
+        if (divId) {
+          fetch(`${API_BASE}/locations/districts/${divId}`)
+            .then(res => res.json())
+            .then(data => {
+              pfDist.innerHTML = '<option value="">জেলা বাছাই করুন</option>';
+              data.forEach((d: any) => {
+                const opt = document.createElement('option');
+                opt.value = d.bn_name;
+                opt.dataset.id = d.id;
+                opt.textContent = d.bn_name;
+                pfDist.appendChild(opt);
+              });
+              pfDist.disabled = false;
+            }).catch(err => console.error("Error fetching districts", err));
+        }
+      });
+
+      // 3. On District Change
+      pfDist.addEventListener('change', (e: any) => {
+        const selOpt = pfDist.options[pfDist.selectedIndex];
+        const distId = selOpt.dataset.id;
+        pfUpazila.innerHTML = '<option value="">আগে জেলা বাছাই করুন</option>';
+        pfThana.innerHTML = '<option value="">আগে উপজেলা বাছাই করুন</option>';
+        pfUpazila.disabled = true;
+        pfThana.disabled = true;
+
+        if (distId) {
+          fetch(`${API_BASE}/locations/upazilas/${distId}`)
+            .then(res => res.json())
+            .then(data => {
+              pfUpazila.innerHTML = '<option value="">উপজেলা বাছাই করুন</option>';
+              data.forEach((d: any) => {
+                const opt = document.createElement('option');
+                opt.value = d.bn_name;
+                opt.dataset.id = d.id;
+                opt.textContent = d.bn_name;
+                pfUpazila.appendChild(opt);
+              });
+              pfUpazila.disabled = false;
+            }).catch(err => console.error("Error fetching upazilas", err));
+        }
+      });
+
+      // 4. On Upazila Change
+      pfUpazila.addEventListener('change', (e: any) => {
+        const selOpt = pfUpazila.options[pfUpazila.selectedIndex];
+        const upaId = selOpt.dataset.id;
+        pfThana.innerHTML = '<option value="">আগে উপজেলা বাছাই করুন</option>';
+        pfThana.disabled = true;
+
+        if (upaId) {
+          fetch(`${API_BASE}/locations/unions/${upaId}`)
+            .then(res => res.json())
+            .then(data => {
+              pfThana.innerHTML = '<option value="">থানা/ইউনিয়ন বাছাই করুন</option>';
+              data.forEach((d: any) => {
+                const opt = document.createElement('option');
+                opt.value = d.bn_name;
+                opt.dataset.id = d.id;
+                opt.textContent = d.bn_name;
+                pfThana.appendChild(opt);
+              });
+              pfThana.disabled = false;
+            }).catch(err => console.error("Error fetching unions", err));
+        }
+      });
+    }
+
   }, []);
 
   return (
@@ -277,7 +379,7 @@ export default function MarketplacePage() {
         <div className="shrink-0">
           <Sidebar />
         </div>
-        <div className="flex-1 min-w-0 py-6 px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-[30px] marketplace-container" dangerouslySetInnerHTML={{ __html: `
+        <div suppressHydrationWarning className="flex-1 min-w-0 py-6 px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-[30px] marketplace-container" dangerouslySetInnerHTML={{ __html: `
 
 <div class="top-strip">🎉 প্রথম কেনাকাটায় পাবেন <b>৳২০ বোনাস পয়েন্ট</b> — এখনই যোগ দিন</div>
 
@@ -1204,8 +1306,31 @@ export default function MarketplacePage() {
 
 <script>
   const POINT_RATE = 10; // ১০ পয়েন্ট = ১ টাকা
-  let basePoints = 200;   // ব্যবহারকারীর বর্তমান পয়েন্ট ব্যালেন্স (এখন থেকে খরচ হলে কমবে)
+  let basePoints = 0;   // ব্যবহারকারীর বর্তমান পয়েন্ট ব্যালেন্স (এখন থেকে খরচ হলে কমবে)
   let baseTaka = basePoints / POINT_RATE; // পয়েন্ট ব্যালেন্সের টাকার মূল্য
+
+  // Fetch real points from session
+  const authApi = window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : '/api';
+  console.log("Fetching points from:", authApi + '/auth/get-session');
+  fetch(authApi + '/auth/get-session', { credentials: 'include' })
+    .then(r => r.json())
+    .then(data => {
+      console.log("Session data for points:", data);
+      if (data && data.user) {
+        if (typeof data.user.points === 'number') {
+          console.log("Updating points to:", data.user.points);
+          basePoints = data.user.points;
+          baseTaka = basePoints / POINT_RATE;
+          if (typeof renderPointsWidget === 'function') renderPointsWidget();
+        } else {
+          console.log("User found, but points is not a number:", data.user.points);
+        }
+      } else {
+        console.log("No user in session data");
+      }
+    })
+    .catch(err => console.error("Error fetching points:", err));
+
   // চেকআউটে "পয়েন্ট দিয়ে পরিশোধ করুন" সিস্টেম চালু — ব্যবহারকারীর আসল/লাইভ পয়েন্ট ব্যালেন্স (basePoints/baseTaka) থেকেই এটি নেওয়া হয়, তাই পয়েন্ট খরচ হলে ওয়ালেট/পয়েন্ট বাজার পেজেও আপডেট হয়ে যাবে।
   Object.defineProperty(window, 'CHECKOUT_POINTS_BALANCE', { get: function(){ return basePoints; } });
   Object.defineProperty(window, 'CHECKOUT_POINTS_TAKA', { get: function(){ return baseTaka; } });
@@ -2980,10 +3105,10 @@ export default function MarketplacePage() {
   document.getElementById('viewTermsLink').addEventListener('click', (e) => {
     e.preventDefault();
     alert(
-      'পেমেন্ট শর্তাবলী:\n\n' +
-      '১. অর্ডার নিশ্চিত করার পর পণ্যের দাম, ডেলিভারি চার্জ এবং ব্যবহৃত ওয়ালেট/পয়েন্ট ব্যালেন্স চূড়ান্ত হিসেবে গণ্য হবে।\n' +
-      '২. ওয়ালেট বা পয়েন্ট ব্যালেন্স একবার খরচ হয়ে গেলে তা ফেরত দেওয়া হয় না।\n' +
-      '৩. অগ্রিম পরিশোধ করা হলে, অর্ডার বাতিল হলে ফেরত নীতি অনুযায়ী প্রযোজ্য হবে।\n' +
+      'পেমেন্ট শর্তাবলী:\\n\\n' +
+      '১. অর্ডার নিশ্চিত করার পর পণ্যের দাম, ডেলিভারি চার্জ এবং ব্যবহৃত ওয়ালেট/পয়েন্ট ব্যালেন্স চূড়ান্ত হিসেবে গণ্য হবে।\\n' +
+      '২. ওয়ালেট বা পয়েন্ট ব্যালেন্স একবার খরচ হয়ে গেলে তা ফেরত দেওয়া হয় না।\\n' +
+      '৩. অগ্রিম পরিশোধ করা হলে, অর্ডার বাতিল হলে ফেরত নীতি অনুযায়ী প্রযোজ্য হবে।\\n' +
       '৪. দেওয়া ঠিকানা ও ফোন নম্বর সঠিক আছে কিনা তা নিশ্চিত হয়ে অর্ডার করুন।'
     );
   });
@@ -3275,7 +3400,7 @@ export default function MarketplacePage() {
   let comboItemIdCounter = 1;
   const comboCatLabels = {dress:'পোশাক / ড্রেস', shoes:'জুতা', watch:'ঘড়ি', book:'বই', stationery:'স্টেশনারি', bag:'ব্যাগ', electronics:'ইলেকট্রনিক্স / গ্যাজেট', cosmetics:'কসমেটিক্স', ornaments:'অলংকার', mobile:'মোবাইল ও ট্যাবলেট', computer:'কম্পিউটার ও ল্যাপটপ', camera:'ক্যামেরা ও গ্যাজেট', appliance:'হোম অ্যাপ্লায়েন্স', toys_baby:'খেলনা ও বেবি প্রোডাক্ট', sports:'স্পোর্টস ও ফিটনেস', groceries:'মুদি ও খাদ্যপণ্য', musical:'বাদ্যযন্ত্র', health:'স্বাস্থ্য ও ব্যক্তিগত পরিচর্যা', gaming:'গেমিং প্রোডাক্ট', others:'অন্যান্য'};
 
-  setupBdLocationCascade('pfDivision','pfDistrict','pfUpazila','pfThana');
+  // setupBdLocationCascade('pfDivision','pfDistrict','pfUpazila','pfThana');
   setupBdLocationCascade('bdProfileDivision','bdProfileDistrict','bdProfileUpazila','bdProfileThana');
 
   document.querySelectorAll('.cat-select-item').forEach(el => {
@@ -4893,7 +5018,7 @@ export default function MarketplacePage() {
     // build CSV (opens correctly in Excel / Google Sheets)
     const header = ['নাম (Name)','ইমেইল (Email)','মোবাইল নম্বর (Phone)','পণ্য (Product)','দেখার তারিখ (Viewed Date)'];
     const csvRows = rows.map(r => [r.name, r.email, r.phone, r.product, new Date(r.viewedAt).toLocaleDateString('bn-BD')]);
-    const csv = '\uFEFF' + [header, ...csvRows].map(row => row.map(cell => \`"\${String(cell).replace(/"/g,'""')}"\`).join(',')).join('\r\n');
+    const csv = '\uFEFF' + [header, ...csvRows].map(row => row.map(cell => \`"\${String(cell).replace(/"/g,'""')}"\`).join(',')).join('\\r\\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -5259,12 +5384,7 @@ export default function MarketplacePage() {
     renderPos();
     window.addEventListener('resize', () => { buildDots(); renderPos(); });
 
-        showToast('✅ পেমেন্ট সম্পন্ন হয়েছে — পোস্টটি নবায়ন (renew) হয়েছে এবং আবার সাইটে দেখাবে।');
-        renderExpiredPosts();
-        renderRunningPosts();
-        syncUserPostsToCatalog();
-      });
-    });
+
   }
 
   function renderAdminReviewList(){
