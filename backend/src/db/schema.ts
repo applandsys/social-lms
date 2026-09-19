@@ -288,3 +288,38 @@ export const marketplaceCategory = pgTable("marketplaceCategory", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
+
+// Bangladesh Geocode Tables
+
+export const division = pgTable("division", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  bn_name: text("bn_name").notNull(),
+  url: text("url").notNull(),
+});
+
+export const district = pgTable("district", {
+  id: integer("id").primaryKey(),
+  divisionId: integer("divisionId").notNull().references(() => division.id),
+  name: text("name").notNull(),
+  bn_name: text("bn_name").notNull(),
+  lat: text("lat"),
+  lon: text("lon"),
+  url: text("url").notNull(),
+});
+
+export const upazila = pgTable("upazila", {
+  id: integer("id").primaryKey(),
+  districtId: integer("districtId").notNull().references(() => district.id),
+  name: text("name").notNull(),
+  bn_name: text("bn_name").notNull(),
+  url: text("url").notNull(),
+});
+
+export const union = pgTable("union", {
+  id: integer("id").primaryKey(),
+  upazilaId: integer("upazilaId").notNull().references(() => upazila.id),
+  name: text("name").notNull(),
+  bn_name: text("bn_name").notNull(),
+  url: text("url").notNull(),
+});

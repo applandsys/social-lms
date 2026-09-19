@@ -8,6 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
+    "db:seed:geocode": "tsx src/db/seed-geocode.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
