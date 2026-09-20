@@ -1311,7 +1311,7 @@ export default function MarketplacePage() {
   let baseTaka = basePoints / POINT_RATE; // পয়েন্ট ব্যালেন্সের টাকার মূল্য
 
   // Fetch real points from session
-  const authApi = window.location.hostname === 'localhost' ? 'http://localhost:8000/api' : '/api';
+  const authApi = window.location.hostname === 'localhost' ? '${process.env.NEXT_PUBLIC_PATH || "http://localhost:8000/api"}' : '/api';
   console.log("Fetching points from:", authApi + '/auth/get-session');
   fetch(authApi + '/auth/get-session', { credentials: 'include' })
     .then(r => r.json())
@@ -4124,7 +4124,7 @@ export default function MarketplacePage() {
           const blob = dataURLtoBlob(pfImages[i]);
           const fd = new FormData();
           fd.append('file', blob, 'image.jpg');
-          const upRes = await fetch('http://localhost:8000/api/upload/image', {
+          const upRes = await fetch('${process.env.NEXT_PUBLIC_PATH || "http://localhost:8000/api"}/upload/image', {
             method: 'POST',
             body: fd,
             credentials: 'include'
@@ -4151,7 +4151,7 @@ export default function MarketplacePage() {
         images: uploadedImages
       };
 
-      const res = await fetch('http://localhost:8000/api/marketplace-posts', {
+      const res = await fetch('${process.env.NEXT_PUBLIC_PATH || "http://localhost:8000/api"}/marketplace-posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
