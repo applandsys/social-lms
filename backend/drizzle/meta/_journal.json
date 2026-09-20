@@ -43,6 +43,13 @@
       "when": 1789897406267,
       "tag": "0005_glamorous_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789903559360,
+      "tag": "0006_low_komodo",
+      "breakpoints": true
     }
   ]
 }

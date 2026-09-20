@@ -13,7 +13,8 @@ import {
   X,
   ChevronDown,
   ChevronRight,
-  List
+  List,
+  ShoppingCart
 } from 'lucide-react';
 import { authClient } from '@/lib/auth';
 
@@ -61,6 +62,13 @@ export default function DashboardLayout({
         { name: 'Page Categories', href: '/dashboard/categories/pages' },
         { name: 'Group Categories', href: '/dashboard/categories/groups' },
         { name: 'Marketplace Categories', href: '/dashboard/categories/marketplace' }
+      ]
+    },
+    {
+      name: 'Marketplace',
+      icon: ShoppingCart,
+      subItems: [
+        { name: 'Pending Approval', href: '/dashboard/marketplace/pending' }
       ]
     },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },

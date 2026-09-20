@@ -350,7 +350,7 @@ export const marketplacePost = pgTable("marketplacePost", {
   isNegotiable: boolean("isNegotiable").notNull().default(false),
   sellerMode: text("sellerMode").notNull().default("once"),
   pageId: text("pageId").references(() => page.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("active"),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
