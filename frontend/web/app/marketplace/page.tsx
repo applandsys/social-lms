@@ -255,6 +255,7 @@ export default function MarketplacePage() {
               div.addEventListener('click', () => {
                 document.querySelectorAll('.cat-select-item').forEach(x => x.classList.remove('sel'));
                 div.classList.add('sel');
+                window.dispatchEvent(new CustomEvent('categorySelected', { detail: cat.id || cat.name }));
               });
               
               grid.appendChild(div);
@@ -1665,7 +1666,7 @@ export default function MarketplacePage() {
   }
 
   let idCounter = 1;
-  const catalog = [
+  let catalog = [
     { category: "বেসিক", items: [
       { icon:"🎧", name:"ইয়ারফোন", extra:25, size:"ফ্রি সাইজ (ইউনিভার্সাল)", usage:"গান শোনা, কল রিসিভ, দৈনন্দিন ব্যবহার", quality:"৮ ঘণ্টা ব্যাটারি ব্যাকআপ, ক্লিয়ার সাউন্ড", stock:"স্টকে আছে (৩৫+)", desc:"হালকা ওজনের ইন-ইয়ার ইয়ারফোন, রোজকার ব্যবহারের জন্য উপযোগী।", views:["সামনে থেকে","পেছন থেকে","প্যাকেজিং","ব্যবহারের দৃশ্য"] },
       { icon:"🧴", name:"ওয়াটার বোতল", extra:15, size:"১ লিটার", usage:"পানি, জুস বহনের জন্য", quality:"লিক-প্রুফ, BPA ফ্রি প্লাস্টিক", stock:"স্টকে আছে (৫০+)", desc:"১ লিটার ধারণক্ষমতার লিক-প্রুফ বোতল।", views:["সামনে থেকে","ঢাকনা","সাইজ কম্পেয়ার","ব্যবহারের দৃশ্য"] },
@@ -3403,6 +3404,19 @@ export default function MarketplacePage() {
   // setupBdLocationCascade('pfDivision','pfDistrict','pfUpazila','pfThana');
   setupBdLocationCascade('bdProfileDivision','bdProfileDistrict','bdProfileUpazila','bdProfileThana');
 
+  window.addEventListener('categorySelected', (e) => {
+    pfCategory = e.detail;
+    pfDynValues = {};
+    pfSelectedColor = null;
+    if(pfCategory === 'combo'){
+      pfIsCombo = true;
+      pfComboItems = [{ id: comboItemIdCounter++, name:'', category:'', quantity:'', usage:'', details:'' }];
+    } else {
+      pfIsCombo = false;
+    }
+    renderDynFields();
+  });
+
   document.querySelectorAll('.cat-select-item').forEach(el => {
     el.addEventListener('click', () => {
       document.querySelectorAll('.cat-select-item').forEach(x => x.classList.remove('sel'));
@@ -4068,7 +4082,19 @@ export default function MarketplacePage() {
       {name:'ফাহিমা বেগম', stars:5, text:'সময়মতো ডেলিভারি পেয়েছি, পণ্যও ভালো ছিল।'},
     ],
   };
-  document.getElementById('pfSubmitBtn').addEventListener('click', () => {
+  function dataURLtoBlob(dataurl) {
+    const arr = dataurl.split(',');
+    const mime = arr[0].match(/:(.*?);/)[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while(n--){
+      u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new Blob([u8arr], {type:mime});
+  }
+
+  document.getElementById('pfSubmitBtn').addEventListener('click', async () => {
     const title = document.getElementById('pfTitle').value.trim();
     const details = document.getElementById('pfDetails').value.trim();
     if(title.split(/\s+/).filter(Boolean).length > 100){ alert('পণ্যের শিরোনাম সর্বোচ্চ ১০০ শব্দের মধ্যে লিখুন।'); return; }
@@ -4076,7 +4102,6 @@ export default function MarketplacePage() {
     const videoUrlInput = document.getElementById('pfVideoUrl').value.trim();
     const price = parseInt(document.getElementById('pfPrice').value, 10);
     if(!title){ alert('পণ্যের শিরোনাম দিন।'); return; }
-    if(videoUrlInput && !getYoutubeEmbedUrl(videoUrlInput)){ alert('সঠিক YouTube ভিডিও লিংক দিন (যেমন: https://www.youtube.com/watch?v=... অথবা https://youtu.be/...)।'); return; }
     if(!pfCategory){ alert('পণ্যের ক্যাটাগরি বাছাই করুন।'); return; }
     if(!pfCondition){ alert('কন্ডিশন বাছাই করুন (নতুন/ব্যবহৃত)।'); return; }
     if(!pfQuality){ alert('মান (Quality) বাছাই করুন।'); return; }
@@ -4087,87 +4112,76 @@ export default function MarketplacePage() {
     const pfThanaVal = document.getElementById('pfThana').value;
     const pfAreaVal = document.getElementById('pfArea').value.trim();
     if(!pfDivisionVal || !pfDistrictVal || !pfUpazilaVal || !pfThanaVal){ alert('পণ্যের অবস্থান — বিভাগ, জেলা, উপজেলা ও থানা সবগুলো বাছাই করুন।'); return; }
-    const postLocation = { division: pfDivisionVal, district: pfDistrictVal, upazila: pfUpazilaVal, thana: pfThanaVal, area: pfAreaVal };
 
-    // ---- resolve who the post will be published under ----
-    let postSeller;
-    if(pfSellerMode === 'page'){
-      if(!pfSelectedPageId || myPages.length === 0){ alert('পোস্ট করার আগে একটি পেজ তৈরি করুন অথবা "এক-বারের বিক্রেতা" অপশন বাছাই করুন।'); return; }
-      const pg = myPages.find(p => p.id === pfSelectedPageId);
-      postSeller = {
-        id: pg.id, name: pg.name, avatarEmoji: pg.avatarEmoji, avatar:null,
-        rating:0, ratingCount:0, ratingBreakdown:{5:0,4:0,3:0,2:0,1:0},
-        responseRate:'—', responseTime:'নতুন পেজ — এখনো কোনো রেসপন্স ডেটা নেই',
-        whatsapp: currentUser.whatsapp, fbUrl: pg.fbUrl || '#', reviews:[], isPage:true,
-      };
-    } else if(pfSellerMode === 'once'){
-      const onceName = document.getElementById('onceName').value.trim();
-      const oncePhone = document.getElementById('oncePhone').value.trim();
-      const onceWhatsapp = document.getElementById('onceWhatsapp').value.trim();
-      const onceFb = document.getElementById('onceFb').value.trim();
-      if(!oncePhone){ alert('এক-বারের বিক্রেতা হিসেবে পোস্ট করতে ফোন নম্বর দিতে হবে।'); return; }
-      postSeller = {
-        id: 'ONE-' + Date.now(), name: onceName || 'ব্যক্তিগত বিক্রেতা', avatarEmoji:'🙍', avatar:null,
-        rating:0, ratingCount:0, ratingBreakdown:{5:0,4:0,3:0,2:0,1:0},
-        responseRate:'—', responseTime:'এক-বারের বিক্রেতা',
-        whatsapp: onceWhatsapp || oncePhone, fbUrl: onceFb ? onceFb : '#',
-        reviews:[], isOneTime:true, phone: oncePhone, hasWhatsapp: !!onceWhatsapp, hasFb: !!onceFb,
-      };
-    } else {
-      alert('পোস্টটি কার নামে প্রকাশ হবে তা বাছাই করুন — বিজনেস পেজ অথবা এক-বারের বিক্রেতা।');
-      return;
-    }
+    const submitBtn = document.getElementById('pfSubmitBtn');
+    submitBtn.textContent = 'অপেক্ষা করুন...';
+    submitBtn.disabled = true;
 
-    let featuredAmount = 0, featuredReach = 0, featuredMethod = null;
-    if(pfFeatured.checked){
-      if(!pfPaymentMethod){ alert('ফিচারড পোস্টের জন্য পয়েন্ট অথবা ওয়ালেট ঘরে কত খরচ করবেন তা লিখুন।'); return; }
-      if(pfPaymentMethod === 'point'){
-        if(!pfPointSpend || myFeaturePoints < pfPointSpend){ alert('পর্যাপ্ত পয়েন্ট নেই।'); return; }
-        myFeaturePoints -= pfPointSpend;
-        featuredAmount = pfPointSpend; featuredMethod = 'point'; featuredReach = pfPointSpend * REACH_PER_POINT;
-        showToast('⭐ ফিচারড পোস্ট চালু হয়েছে — ' + toBn(pfPointSpend) + ' পয়েন্ট কাটা হয়েছে। আনুমানিক ' + fmtReach(featuredReach) + ' জন দেখবে।');
-      } else {
-        if(!pfWalletSpend || addedMoney < pfWalletSpend){ alert('পর্যাপ্ত ব্যালেন্স নেই। আগে টাকা যোগ করুন।'); return; }
-        addedMoney -= pfWalletSpend;
-        renderBalance();
-        featuredAmount = pfWalletSpend; featuredMethod = 'wallet'; featuredReach = pfWalletSpend * REACH_PER_TAKA;
-        showToast('⭐ ফিচারড পোস্ট চালু হয়েছে — ৳' + toBn(pfWalletSpend) + ' কাটা হয়েছে। আনুমানিক ' + fmtReach(featuredReach) + ' জন দেখবে। নতুন ব্যালেন্স: ৳' + toBn(addedMoney));
+    try {
+      const uploadedImages = [];
+      for(let i=0; i<pfImages.length; i++) {
+        if(pfImages[i] && typeof pfImages[i] === 'string' && pfImages[i].startsWith('data:')) {
+          const blob = dataURLtoBlob(pfImages[i]);
+          const fd = new FormData();
+          fd.append('file', blob, 'image.jpg');
+          const upRes = await fetch('http://localhost:8000/api/upload/image', {
+            method: 'POST',
+            body: fd,
+            credentials: 'include'
+          });
+          const upData = await upRes.json();
+          if(upData.url) uploadedImages.push(upData.url);
+        } else if(pfImages[i]) {
+          uploadedImages.push(pfImages[i]);
+        }
       }
-    }
 
-    const offerPrice = parseInt(document.getElementById('pfOfferPrice').value, 10) || null;
-    const offerReason = document.getElementById('pfOfferReason').value.trim() || null;
-    const now = Date.now();
-    const durationDays = (pfSellerMode === 'once') ? 3 : 7;
-    const post = {
-      id: userPostIdCounter++,
-      title, details, videoUrl: videoUrlInput || null, condition: pfCondition, quality: pfQuality,
-      category: pfCategory, dyn: {...pfDynValues}, color: pfSelectedColor,
-      images: pfImages.filter(Boolean),
-      price, offerPrice, offerReason, featured: pfFeatured.checked, featuredAmount, featuredReach, featuredMethod,
-      createdAt: now, durationDays, expiresAt: now + durationDays*24*60*60*1000,
-      views: Math.floor(Math.random()*15), clicks: Math.floor(Math.random()*6), phoneViews: Math.floor(Math.random()*3),
-      status: 'running', seller: postSeller, location: postLocation,
-      reviewStatus: 'pending', reviewNote: null,
-      negotiable: document.getElementById('pfNegotiable').checked, priceRequests: [],
-    };
-    userPosts.push(post);
-    showFloatingReviewNote();
-    showToast('✅ আপনার পোস্টটি প্রকাশিত হয়েছে — প্রথম ' + toBn(durationDays) + ' দিন ফ্রি চলবে!');
-    // ডেমোর জন্য কিছুক্ষণ পর অ্যাডমিন রিভিউ স্বয়ংক্রিয়ভাবে সম্পন্ন হবে
-    setTimeout(() => {
-      post.reviewStatus = Math.random() < 0.85 ? 'approved' : 'declined';
-      post.reviewNote = post.reviewStatus === 'declined' ? 'পণ্যের ছবি স্পষ্ট নয় অথবা তথ্য অসম্পূর্ণ — আবার সঠিক তথ্যসহ পোস্ট করুন।' : null;
-      renderAdminReviewList();
-      if(post.reviewStatus === 'approved'){
-        showToast('🔔 নোটিফিকেশন: আপনার "' + post.title + '" পোস্টটি অ্যাডমিন অনুমোদন করেছেন — এখন সবাই দেখতে পাচ্ছে।');
+      const offerPrice = parseInt(document.getElementById('pfOfferPrice').value, 10) || null;
+      const offerReason = document.getElementById('pfOfferReason').value.trim() || null;
+      const isNegotiable = document.getElementById('pfNegotiable').checked;
+
+      const payload = {
+        categoryId: typeof pfCategory !== 'undefined' ? pfCategory : null,
+        division: pfDivisionVal, district: pfDistrictVal, upazila: pfUpazilaVal, thana: pfThanaVal, area: pfAreaVal,
+        title, details, videoUrl: videoUrlInput || null, price, offerPrice, offerReason, isNegotiable,
+        condition: typeof pfCondition !== 'undefined' ? pfCondition : null, 
+        quality: typeof pfQuality !== 'undefined' ? pfQuality : null,
+        sellerMode: typeof pfSellerMode !== 'undefined' ? pfSellerMode : 'once',
+        pageId: typeof pfSelectedPageId !== 'undefined' ? pfSelectedPageId : null,
+        images: uploadedImages
+      };
+
+      const res = await fetch('http://localhost:8000/api/marketplace-posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      
+      if(data.success){
+        showToast('✅ আপনার পোস্টটি প্রকাশিত হয়েছে!');
+        const post = data.post;
+        if(post) {
+           post.durationDays = 7;
+           post.seller = { name: 'ব্যক্তিগত বিক্রেতা', avatarEmoji: '🙍', rating:0, reviews:[], whatsapp: '018XXXXXXXX', phone: '018XXXXXXXX' };
+           post.location = { division: post.division, district: post.district, upazila: post.upazila, thana: post.thana, area: post.area };
+           post.views = 0; post.clicks = 0; post.phoneViews = 0; post.status = 'running';
+           userPosts.push(post);
+           if(typeof syncUserPostsToCatalog === 'function') syncUserPostsToCatalog();
+        }
+        if(typeof switchPostTab === 'function') switchPostTab('running');
+        if(typeof resetPostForm === 'function') resetPostForm();
       } else {
-        showToast('🔔 নোটিফিকেশন: আপনার "' + post.title + '" পোস্টটি অ্যাডমিন গ্রহণ করেননি।');
+        showToast('সমস্যা হয়েছে: ' + (data.error || 'অজানা ত্রুটি'));
       }
-    }, 6000);
-    resetPostForm();
-    syncUserPostsToCatalog();
-    switchPostTab('running');
+    } catch (err) {
+      console.error(err);
+      showToast('সার্ভার এরর: ' + err.message);
+    } finally {
+      submitBtn.textContent = 'পোস্ট প্রকাশ করুন';
+      submitBtn.disabled = false;
+    }
   });
 
   function showFloatingReviewNote(){

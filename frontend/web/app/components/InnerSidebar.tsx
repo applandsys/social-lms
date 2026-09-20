@@ -7,6 +7,7 @@ import { Briefcase, MapPin, Heart, Link as LinkIcon, GraduationCap, Home as Home
 import { useSession, authClient } from '../../lib/auth-client';
 import { getImageUrl } from '../../lib/utils';
 import EditProfileModal from './EditProfileModal';
+import Link from 'next/link';
 
 export default function InnerSidebar() {
   const { data: session } = useSession();
@@ -97,7 +98,13 @@ export default function InnerSidebar() {
             </div>
           </div>
           <div className="pt-10">
-            <h2 className="text-lg font-bold">{user?.name || 'Guest User'}</h2>
+            {user ? (
+              <Link href={`/profile/${user.id}`}>
+                <h2 className="text-lg font-bold hover:underline cursor-pointer text-gray-900 dark:text-white">{user.name}</h2>
+              </Link>
+            ) : (
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Guest User</h2>
+            )}
             <p className="text-xs text-gray-500 mb-4">
               {user?.nickname ? `@${user.nickname}` : (user?.email || 'Login to see profile')}
             </p>

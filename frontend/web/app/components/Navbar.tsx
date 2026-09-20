@@ -194,14 +194,16 @@ export default function Navbar() {
               {showDropdown && (
                 <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-800 py-3 z-50">
                   <div className="px-4 pb-3 border-b border-gray-200 dark:border-gray-800">
-                    <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
-                      <img
-                        src={session.user.image ? getImageUrl(session.user.image) : `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.name}`}
-                        alt="Profile"
-                        className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 object-cover"
-                      />
-                      <span className="font-semibold text-gray-900 dark:text-white">{session.user.name}</span>
-                    </div>
+                    <Link href={`/profile/${session.user.id}`} onClick={() => setShowDropdown(false)}>
+                      <div className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
+                        <img
+                          src={session.user.image ? getImageUrl(session.user.image) : `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.name}`}
+                          alt="Profile"
+                          className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 object-cover"
+                        />
+                        <span className="font-semibold text-gray-900 dark:text-white">{session.user.name}</span>
+                      </div>
+                    </Link>
                     <div className="mt-2">
                       <button
                         onClick={() => {

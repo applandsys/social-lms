@@ -323,3 +323,34 @@ export const union = pgTable("union", {
   bn_name: text("bn_name").notNull(),
   url: text("url").notNull(),
 });
+
+export const marketplacePost = pgTable("marketplacePost", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  authorId: text("authorId")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  categoryId: text("categoryId")
+    .references(() => marketplaceCategory.id, { onDelete: "cascade" }),
+  division: text("division").notNull(),
+  district: text("district").notNull(),
+  upazila: text("upazila").notNull(),
+  thana: text("thana").notNull(),
+  area: text("area"),
+  images: text("images").array(),
+  title: text("title").notNull(),
+  details: text("details").notNull(),
+  videoUrl: text("videoUrl"),
+  condition: text("condition"),
+  quality: text("quality"),
+  price: integer("price").notNull(),
+  offerPrice: integer("offerPrice"),
+  offerReason: text("offerReason"),
+  isNegotiable: boolean("isNegotiable").notNull().default(false),
+  sellerMode: text("sellerMode").notNull().default("once"),
+  pageId: text("pageId").references(() => page.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("active"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
