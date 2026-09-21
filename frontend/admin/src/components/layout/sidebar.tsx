@@ -1,31 +1,56 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  AlertCircle,
   Award,
-  Building2,
+  Bell,
+  ChevronDown,
+  CreditCard,
+  File,
+  FileCheck2,
   FileText,
-  Flag,
+  Folder,
+  Landmark,
+  Languages,
   LayoutGrid,
-  MonitorDot,
+  LayoutTemplate,
+  Megaphone,
+  MessageCircle,
+  MessagesSquare,
+  MonitorCog,
+  MonitorPlay,
   Newspaper,
-  ShieldCheck,
-  ShoppingCart,
-  Tag,
+  RefreshCw,
+  Settings,
+  ShoppingBag,
+  Star,
+  Store,
   Ticket,
+  ToggleLeft,
   UserX,
   Users,
+  UsersRound,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { cx } from "@/components/ui/tone";
 
-interface NavItem {
+interface NavChild {
   label: string;
   href: string;
+}
+
+interface NavItem {
+  label: string;
   icon: LucideIcon;
+  /** Omitted on grouped items, which expand instead of navigating. */
+  href?: string;
+  children?: NavChild[];
 }
 
 interface NavSection {
@@ -33,13 +58,18 @@ interface NavSection {
   items: NavItem[];
 }
 
+/**
+ * Sections, order and labels mirror the InfluX admin sidebar. Its routes live
+ * under `/admin`; this app's shell is mounted at `/dashboard`, so the paths are
+ * rebased but otherwise identical.
+ */
 const SECTIONS: NavSection[] = [
   {
     heading: "General",
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutGrid },
       { label: "Activity", href: "/dashboard/activity", icon: Activity },
-      { label: "Visitor Tracing", href: "/dashboard/visitors", icon: MonitorDot },
+      { label: "Visitor Tracing", href: "/dashboard/visitor-logs", icon: MonitorCog },
       { label: "Tickets", href: "/dashboard/tickets", icon: Ticket },
     ],
   },
@@ -47,27 +77,79 @@ const SECTIONS: NavSection[] = [
     heading: "Management",
     items: [
       { label: "All Users", href: "/dashboard/users", icon: Users },
-      { label: "Inactive Vault", href: "/dashboard/inactive", icon: UserX },
-      { label: "KYC Verification", href: "/dashboard/kyc", icon: ShieldCheck },
-      { label: "Business Verification", href: "/dashboard/business", icon: Building2 },
+      { label: "Inactive Vault", href: "/dashboard/users/inactive-vault", icon: UserX },
+      { label: "KYC Verification", href: "/dashboard/kyc", icon: FileCheck2 },
+      { label: "Business Verification", href: "/dashboard/business-verification", icon: Store },
       { label: "Profile Badges", href: "/dashboard/badges", icon: Award },
       { label: "Blogs", href: "/dashboard/blogs", icon: Newspaper },
       { label: "Posts", href: "/dashboard/posts", icon: FileText },
-      { label: "Post Reports", href: "/dashboard/post-reports", icon: Flag },
+      { label: "Post Reports", href: "/dashboard/post-reports", icon: AlertCircle },
+      { label: "Campaigns", href: "/dashboard/campaigns", icon: Megaphone },
+      { label: "Groups", href: "/dashboard/groups", icon: UsersRound },
+      { label: "Ads Manage", href: "/dashboard/ads", icon: MonitorPlay },
+      { label: "Custom Pages", href: "/dashboard/pages", icon: File },
+      { label: "Community Forum", href: "/dashboard/forum", icon: MessagesSquare },
+      { label: "Micro-Threads", href: "/dashboard/threads", icon: MessageCircle },
     ],
   },
   {
-    // Not in the reference design, but these pages already exist in this repo
-    // and would otherwise be unreachable from the sidebar.
     heading: "Catalog",
     items: [
-      { label: "Marketplace Approvals", href: "/dashboard/marketplace/pending", icon: ShoppingCart },
-      { label: "Marketplace Categories", href: "/dashboard/categories/marketplace", icon: Tag },
-      { label: "Page Categories", href: "/dashboard/categories/pages", icon: Tag },
-      { label: "Group Categories", href: "/dashboard/categories/groups", icon: Tag },
+      {
+        label: "Categories",
+        icon: Folder,
+        children: [
+          { label: "Page", href: "/dashboard/categories/pages" },
+          { label: "Group", href: "/dashboard/categories/groups" },
+          { label: "Marketplace", href: "/dashboard/categories/marketplace" },
+        ],
+      },
+      { label: "Products", href: "/dashboard/products", icon: ShoppingBag },
+      { label: "Seller Reviews", href: "/dashboard/seller-reviews", icon: Star },
+    ],
+  },
+  {
+    heading: "Finance",
+    items: [
+      { label: "Transactions", href: "/dashboard/transactions", icon: CreditCard },
+      { label: "Wallet Logs", href: "/dashboard/wallet-logs", icon: Wallet },
+      { label: "Offline Payments", href: "/dashboard/offline-payments", icon: Landmark },
+    ],
+  },
+  {
+    heading: "System",
+    items: [
+      { label: "News Ticker", href: "/dashboard/settings/news-ticker", icon: Bell },
+      { label: "Features Settings", href: "/dashboard/settings/features", icon: ToggleLeft },
+      {
+        label: "Landing UI Manager",
+        href: "/dashboard/settings/landing-manager",
+        icon: LayoutTemplate,
+      },
+      { label: "Languages", href: "/dashboard/languages", icon: Languages },
+      { label: "Settings", href: "/dashboard/settings", icon: Settings },
+      { label: "System Maintenance", href: "/dashboard/settings/system", icon: MonitorCog },
+      { label: "Update", href: "/dashboard/updater", icon: RefreshCw },
     ],
   },
 ];
+
+const ALL_HREFS = SECTIONS.flatMap((section) =>
+  section.items.flatMap((item) => [
+    ...(item.href ? [item.href] : []),
+    ...(item.children?.map((child) => child.href) ?? []),
+  ]),
+);
+
+/**
+ * Several routes nest inside others (`/dashboard/users/inactive-vault` inside
+ * `/dashboard/users`, the settings group inside `/dashboard/settings`), so the
+ * longest matching href wins rather than every prefix lighting up.
+ */
+const resolveActiveHref = (pathname: string): string | undefined =>
+  ALL_HREFS.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort(
+    (a, b) => b.length - a.length,
+  )[0];
 
 export function Sidebar({
   open,
@@ -79,6 +161,10 @@ export function Sidebar({
   user: { name: string; role: string; initials: string };
 }) {
   const pathname = usePathname();
+  const activeHref = resolveActiveHref(pathname);
+  // Only holds groups the user has explicitly toggled; otherwise the group
+  // follows whether one of its children is the current page.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
     <>
@@ -98,7 +184,7 @@ export function Sidebar({
         )}
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5">
-          <Link href="/dashboard" className="flex items-center gap-2" aria-label="InfluX admin home">
+          <Link href="/dashboard" className="flex items-center gap-2" aria-label="Admin home">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-strong text-sm font-bold text-white">
               iX
             </span>
@@ -122,14 +208,88 @@ export function Sidebar({
 
               <ul>
                 {section.items.map((item) => {
-                  const active =
-                    pathname === item.href ||
-                    (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+                  if (item.children) {
+                    const childActive = item.children.some((child) => child.href === activeHref);
+                    const expanded = toggled[item.label] ?? childActive;
+                    const panelId = `nav-group-${item.label.toLowerCase().replace(/\s+/g, "-")}`;
+
+                    return (
+                      <li key={item.label}>
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          aria-controls={panelId}
+                          onClick={() =>
+                            setToggled((prev) => ({ ...prev, [item.label]: !expanded }))
+                          }
+                          className={cx(
+                            "flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm transition-colors",
+                            childActive
+                              ? "font-medium text-flame"
+                              : "text-ink-soft hover:bg-subtle",
+                          )}
+                        >
+                          <item.icon
+                            className={cx(
+                              "h-[18px] w-[18px] shrink-0",
+                              childActive ? "text-flame" : "text-muted",
+                            )}
+                          />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <ChevronDown
+                            className={cx(
+                              "h-4 w-4 shrink-0 transition-transform",
+                              childActive ? "text-flame" : "text-muted",
+                              expanded && "rotate-180",
+                            )}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {expanded && (
+                          <ul id={panelId}>
+                            {item.children.map((child) => {
+                              const active = child.href === activeHref;
+
+                              return (
+                                <li key={child.href}>
+                                  <Link
+                                    href={child.href}
+                                    aria-current={active ? "page" : undefined}
+                                    className={cx(
+                                      "relative flex items-center gap-2.5 py-2 pl-[46px] pr-5 text-sm transition-colors",
+                                      active
+                                        ? "bg-flame-soft font-medium text-flame"
+                                        : "text-ink-soft hover:bg-subtle",
+                                    )}
+                                  >
+                                    <span
+                                      className={cx(
+                                        "h-1.5 w-1.5 shrink-0 rounded-full",
+                                        active ? "bg-flame" : "bg-line-strong",
+                                      )}
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">{child.label}</span>
+                                    {active && (
+                                      <span className="absolute inset-y-0 right-0 w-[3px] rounded-l bg-flame" />
+                                    )}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  }
+
+                  const active = item.href === activeHref;
 
                   return (
                     <li key={item.href}>
                       <Link
-                        href={item.href}
+                        href={item.href!}
                         aria-current={active ? "page" : undefined}
                         className={cx(
                           "relative flex items-center gap-3 px-5 py-2.5 text-sm transition-colors",
@@ -139,7 +299,10 @@ export function Sidebar({
                         )}
                       >
                         <item.icon
-                          className={cx("h-[18px] w-[18px] shrink-0", active ? "text-flame" : "text-muted")}
+                          className={cx(
+                            "h-[18px] w-[18px] shrink-0",
+                            active ? "text-flame" : "text-muted",
+                          )}
                         />
                         <span className="truncate">{item.label}</span>
                         {active && (

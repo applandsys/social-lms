@@ -8,7 +8,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "InfluX Admin Panel",
+  title: "Admin Panel",
   description: "Administration panel for the InfluX platform",
 };
 
